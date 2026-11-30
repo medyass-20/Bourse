@@ -1,0 +1,18 @@
+{
+  "accuracy_target": 0.7,
+  "test_accuracy": 0.7186345381526105,
+  "test_f1_macro": 0.7177625952317094,
+  "persistence_test_f1_macro": 0.670736627903886,
+  "beats_persistence_f1_macro": true,
+  "selected_model": "hist_gradient_boosting",
+  "accuracy_target_met": true,
+  "historical_test_accuracy_reference": 0.7122,
+  "historical_accuracy_reference": 0.7182,
+  "historical_f1_macro_reference": 0.7174,
+  "training_scope": "Google Colab CPU",
+  "test_period": [
+    "2025-11-15",
+    "2026-11-13"
+  ],
+  "selection_source": "weighted mean validation macro F1, four folds"
+}
