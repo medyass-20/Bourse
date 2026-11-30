@@ -1,9 +1,7 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
-models/*.json
 reports/*.csv
 reports/*.csv.gz
 reports/checkpoints/
 reports/*.png
-data/processed/*.json
