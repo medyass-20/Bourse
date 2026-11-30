@@ -1,0 +1,101 @@
+ticker,GICS Sector,GICS Sub-Industry
+ABT,Health Care,Health Care Equipment
+ABBV,Health Care,Biotechnology
+ACN,Information Technology,IT Consulting & Other Services
+ADBE,Information Technology,Application Software
+AMD,Information Technology,Semiconductors
+GOOGL,Communication Services,Interactive Media & Services
+MO,Consumer Staples,Tobacco
+AMZN,Consumer Discretionary,Broadline Retail
+AXP,Financials,Consumer Finance
+AMGN,Health Care,Biotechnology
+APH,Information Technology,Electronic Components
+ADI,Information Technology,Semiconductors
+AAPL,Information Technology,"Technology Hardware, Storage & Peripherals"
+AMAT,Information Technology,Semiconductor Materials & Equipment
+APP,Communication Services,Advertising
+ANET,Information Technology,Communications Equipment
+T,Communication Services,Integrated Telecommunication Services
+ADP,Industrials,Human Resource & Employment Services
+BAC,Financials,Diversified Banks
+BRK-B,Financials,Multi-Sector Holdings
+BLK,Financials,Asset Management & Custody Banks
+BX,Financials,Asset Management & Custody Banks
+BA,Industrials,Aerospace & Defense
+BKNG,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
+BMY,Health Care,Pharmaceuticals
+AVGO,Information Technology,Semiconductors
+COF,Financials,Consumer Finance
+CAT,Industrials,Construction Machinery & Heavy Transportation Equipment
+SCHW,Financials,Investment Banking & Brokerage
+CVX,Energy,Integrated Oil & Gas
+CB,Financials,Property & Casualty Insurance
+CSCO,Information Technology,Communications Equipment
+C,Financials,Diversified Banks
+KO,Consumer Staples,Soft Drinks & Non-alcoholic Beverages
+COP,Energy,Oil & Gas Exploration & Production
+COST,Consumer Staples,Consumer Staples Merchandise Retail
+CRWD,Information Technology,Systems Software
+DHR,Health Care,Life Sciences Tools & Services
+DE,Industrials,Agricultural & Farm Machinery
+DELL,Information Technology,"Technology Hardware, Storage & Peripherals"
+ETN,Industrials,Electrical Components & Equipment
+XOM,Energy,Integrated Oil & Gas
+GE,Industrials,Aerospace & Defense
+GEV,Industrials,Heavy Electrical Equipment
+GILD,Health Care,Biotechnology
+GS,Financials,Investment Banking & Brokerage
+HD,Consumer Discretionary,Home Improvement Retail
+IBM,Information Technology,IT Consulting & Other Services
+INTC,Information Technology,Semiconductors
+IBKR,Financials,Investment Banking & Brokerage
+ISRG,Health Care,Health Care Equipment
+JNJ,Health Care,Pharmaceuticals
+JPM,Financials,Diversified Banks
+KLAC,Information Technology,Semiconductor Materials & Equipment
+LRCX,Information Technology,Semiconductor Materials & Equipment
+LLY,Health Care,Pharmaceuticals
+LIN,Materials,Industrial Gases
+LMT,Industrials,Aerospace & Defense
+LOW,Consumer Discretionary,Home Improvement Retail
+MA,Financials,Transaction & Payment Processing Services
+MCD,Consumer Discretionary,Restaurants
+MCK,Health Care,Health Care Distributors
+MDT,Health Care,Health Care Equipment
+MRK,Health Care,Pharmaceuticals
+META,Communication Services,Interactive Media & Services
+MU,Information Technology,Semiconductors
+MSFT,Information Technology,Systems Software
+MS,Financials,Investment Banking & Brokerage
+NFLX,Communication Services,Movies & Entertainment
+NEM,Materials,Gold
+NEE,Utilities,Multi-Utilities
+NVDA,Information Technology,Semiconductors
+ORCL,Information Technology,Application Software
+PLTR,Information Technology,Application Software
+PANW,Information Technology,Systems Software
+PEP,Consumer Staples,Soft Drinks & Non-alcoholic Beverages
+PFE,Health Care,Pharmaceuticals
+PM,Consumer Staples,Tobacco
+PG,Consumer Staples,Personal Care Products
+PGR,Financials,Property & Casualty Insurance
+QCOM,Information Technology,Semiconductors
+RTX,Industrials,Aerospace & Defense
+SPGI,Financials,Financial Exchanges & Data
+CRM,Information Technology,Application Software
+SBUX,Consumer Discretionary,Restaurants
+SYK,Health Care,Health Care Equipment
+TMUS,Communication Services,Wireless Telecommunication Services
+TSLA,Consumer Discretionary,Automobile Manufacturers
+TXN,Information Technology,Semiconductors
+TMO,Health Care,Life Sciences Tools & Services
+TJX,Consumer Discretionary,Apparel Retail
+UBER,Industrials,Passenger Ground Transportation
+UNP,Industrials,Rail Transportation
+UNH,Health Care,Managed Health Care
+VZ,Communication Services,Integrated Telecommunication Services
+VRTX,Health Care,Biotechnology
+V,Financials,Transaction & Payment Processing Services
+WMT,Consumer Staples,Consumer Staples Merchandise Retail
+DIS,Communication Services,Movies & Entertainment
+WFC,Financials,Diversified Banks

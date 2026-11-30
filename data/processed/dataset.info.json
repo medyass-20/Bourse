@@ -1,0 +1,36 @@
+{
+  "genere_le": "2026-11-22T19:43:15",
+  "periode": [
+    "2016-02-18",
+    "2026-11-13"
+  ],
+  "lignes": 263409,
+  "lignes_etiquetees": 159164,
+  "part_label_1": 0.5,
+  "lignes_zone_grise_ou_sans_lendemain": 104245,
+  "lignes_fenetres_incompletes_retirees": 6000,
+  "lignes_exclues_garde_calendrier": 1,
+  "jeu_de_features": "core",
+  "nb_features": 13,
+  "features": [
+    "ret_1_rk",
+    "ret_5_rk",
+    "ret_10_rk",
+    "ret_20_rk",
+    "dist_mm20_rk",
+    "vol_20_rk",
+    "range_1_rk",
+    "volume_rel_rk",
+    "beta_60_rk",
+    "sp500_ret_1",
+    "sp500_ret_5",
+    "vix",
+    "vix_chg_5"
+  ],
+  "entrees_sha256": {
+    "prices": "ef5d0f0762c21c3bc2161b222c4d7472e49ca1d1d282e24edaa65e9274013594",
+    "market": "7b66f340bf8158019c5758bbdb8b5e73399f38f09981256313f15588ca0936e6"
+  },
+  "problemes": [],
+  "ok": true
+}

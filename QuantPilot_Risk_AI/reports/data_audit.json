@@ -1,0 +1,60 @@
+{
+  "project_version": "2.0.0",
+  "source_files": [
+    "C:\\Bourse\\data\\processed\\prices.parquet",
+    "C:\\Bourse\\data\\processed\\market.parquet"
+  ],
+  "source_rows": 269409,
+  "tickers": 100,
+  "market_sessions": 2762,
+  "date_min": "2015-11-19",
+  "date_max": "2026-11-13",
+  "feature_rows": 263409,
+  "labeled_rows": 263308,
+  "inference_rows": 101,
+  "reference_counts": {
+    "raw_price_rows": 269409,
+    "tickers": 100,
+    "market_sessions": 2762,
+    "feature_rows": 263349,
+    "labeled_rows": 263248
+  },
+  "deltas_vs_reference": {
+    "raw_price_rows": 0,
+    "tickers": 0,
+    "market_sessions": 0,
+    "feature_rows": 60,
+    "labeled_rows": 60
+  },
+  "reference_delta_explanation": "Les dimensions des sources sont identiques au snapshot. Le constructeur actuel retient chaque ligne dont les 22 features sont finies après une fenêtre RV60 de 60 rendements observés; il obtient 60 lignes de plus que le compte de features de référence. L’audit antérieur ne fournit pas le masque ligne par ligne permettant d’attribuer ces 60 lignes à une exclusion précise. Les cibles complètes restent décalées du même nombre, car les 101 lignes sans séance cible disponible sont conservées pour l’inférence.",
+  "strict_float_ohlc_comparison_violations": 46,
+  "max_ohlc_float_violation": 2.842170943040401e-14,
+  "ohlc_validation_tolerance": "1e-12 * max(abs(OHLC), 1), pour tolérer l’arrondi IEEE aux bornes égales",
+  "features": [
+    "RV5",
+    "RV10",
+    "RV20",
+    "RV60",
+    "RV5_RV20",
+    "DailyRange",
+    "Range5",
+    "ATR14Normalized",
+    "BollingerWidth20",
+    "Return1",
+    "Return5",
+    "Return20",
+    "MaxAbsReturn5",
+    "DownsideVol20",
+    "Drawdown20",
+    "RelativeVolume20",
+    "VolumeChange5",
+    "Gap",
+    "SP500Return5",
+    "SP500Vol20",
+    "VIX",
+    "VIXChange5"
+  ],
+  "target": "100 * (high_next - low_next) / close_next; next date from market.parquet calendar",
+  "label": "Fold-specific threshold: training amplitude_next quantile 2/3; no global label stored",
+  "training_performed": false
+}

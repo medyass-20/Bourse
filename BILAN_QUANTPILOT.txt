@@ -1,0 +1,162 @@
+QuantPilot — Bilan du projet au 23 novembre 2026
+
+Mise à jour après le bilan de validation ci-dessous
+
+La logistique « top 30 % contre le reste » est maintenant figée localement
+dans models/quantpilot_top_rest_v2, avec ses 13 variables, son prétraitement,
+ses versions logicielles et son empreinte. Elle a utilisé 238 208 observations
+à résultat connu, jusqu'au signal du 12 novembre 2025 inclus. Le modèle v1
+sur Drive reste distinct. Pour activer v2 dans Colab, exécuter la nouvelle
+cellule de figement une fois après avoir synchronisé le code et le notebook.
+
+Sur les quatre validations, le gain moyen de v2 face au momentum est de
+4,35 points de Precision@5 (calcul avant arrondi), avec un intervalle à 95 %
+de +2,37 à +6,68 points par bootstrap apparié : 10 000 tirages de blocs
+mobiles de 10 séances, moyenne des quatre plis équipondérés, graine 42.
+
+Le notebook peut désormais horodater les signaux futurs et le classement
+momentum entre clôture et ouverture suivante. Les prix ajustés permettent
+ensuite de mesurer la Precision@5 et le rendement hebdomadaire simulé,
+à poids égaux, d'ouverture à ouverture, frais par côté configurables.
+Ce suivi se lance manuellement ; aucun résultat prospectif n'est disponible
+au lancement. La dernière date du panel local est le 13 novembre 2026.
+
+État des expériences qui ont conduit à ce choix
+
+Après la clôture, QuantPilot classe les actions de son univers selon leur potentiel
+de figurer parmi les 30 % les plus performantes à la prochaine séance de bourse.
+Le notebook fonctionne sur CPU et affiche un Top 5 daté. Sur 1 000 séances de
+validation, la nouvelle régression logistique place en moyenne 1,98 titre sur 5
+dans le groupe haut. LightGBM en place 2,00. L'écart est trop faible et trop
+variable selon la période pour justifier de remplacer la logistique.
+
+1. Des cours au jeu d'entraînement
+
+Nous avons utilisé les cours historiques du projet et les séries du S&P 500 et
+du VIX. Le script src/process_data.py a nettoyé les fichiers bruts, conservé
+269 409 lignes de cours et isolé 158 lignes en quarantaine. Le script
+src/features.py a ensuite construit data/processed/dataset.parquet.
+
+Le jeu obtenu couvre la période du 18 février 2016 au 13 novembre 2026. Il
+contient 263 409 observations action-séance pour un univers de 100 actions.
+Les 13 indicateurs regroupent neuf mesures propres à l'action (rendements sur
+1, 5, 10 et 20 séances, distance à la moyenne mobile à 20 séances, volatilité,
+amplitude du jour, volume relatif et bêta) et quatre mesures de contexte
+(rendements du S&P 500 sur 1 et 5 séances, VIX et variation du VIX sur 5 séances).
+Le projet prévoit aussi un jeu de 24 indicateurs. Tous les résultats comparatifs
+ci-dessous utilisent les mêmes 13 indicateurs pour les deux modèles.
+
+2. Ce qui a changé dans l'entraînement
+
+La première cible distinguait les 30 % d'actions les plus performantes des 30 %
+les moins performantes, d'une clôture à la suivante. Elle donnait 159 164 lignes
+étiquetées et 104 245 sans label initial. Parmi ces dernières se trouvaient à la
+fois les actions du milieu et celles dont le rendement suivant était inconnu.
+
+La nouvelle cible correspond directement à la question du Top 5. Une action du
+groupe haut vaut 1. Toute autre action dont le rendement suivant est connu vaut 0.
+Une observation sans résultat connu reste exclue de l'apprentissage. Avant la
+période de test finale, cette règle distingue 94 144 observations du milieu et
+une observation au résultat inconnu parmi les lignes sans label initial.
+
+Les modèles apprennent sur le passé de toutes les actions ensemble. Les quatre
+blocs annuels de validation se suivent dans le temps, avec un entraînement qui
+s'élargit à chaque pli. Toutes les actions d'une date restent ensemble. Les
+résultats à J+1 qui atteignent la frontière suivante sont écartés de l'entraînement.
+La logistique ajuste son imputation et sa normalisation sur l'entraînement seul.
+Un contrôle du notebook a reproduit les indicateurs du 30 juin 2021 avec les
+données arrêtées à cette date.
+
+3. Résultats sur les quatre périodes de validation
+
+Chaque jour, les modèles classent tout l'univers disponible. La Precision@5
+est la proportion des cinq actions choisies qui finissent dans le groupe haut.
+Deux réussites, même si deux autres titres finissent au milieu, donnent 2/5,
+soit 40 %. Un jour est exclu de cette mesure si son univers compte moins de cinq
+titres ou si un rendement manque. Le repère « momentum » choisit les cinq actions
+ayant les meilleurs rendements sur les 20 séances écoulées à la clôture du signal.
+
+Période des signaux        Séances  Groupe haut  Momentum  Logistique  LightGBM  Écart LGBM-log.
+15/11/2021–10/11/2022        250       30,30 %    32,32 %     36,08 %    37,76 %    +1,68 point
+14/11/2022–10/11/2023        250       30,30 %    35,28 %     42,64 %    41,20 %    −1,44 point
+14/11/2023–12/11/2024        251       30,08 %    35,06 %     41,35 %    38,33 %    −3,03 points
+14/11/2024–12/11/2025        249       30,00 %    38,31 %     38,31 %    42,81 %    +4,50 points
+Moyenne des quatre plis              30,17 %    35,24 %     39,60 %    40,02 %    +0,43 point
+
+Le changement le plus utile a été celui de la cible. À modèle identique, la
+logistique passe de 34,28 % (extrêmes) à 39,60 % (haut contre le reste), avec
+une amélioration sur chacun des quatre blocs. LightGBM ne gagne que deux blocs
+contre la nouvelle logistique. Son gain moyen de 0,43 point a un intervalle à
+95 % de −1,21 à +1,65 point, obtenu par 10 000 rééchantillonnages des écarts
+appariés, en blocs de dix séances consécutives. La règle fixée avant comparaison
+exigeait plus d'un point de gain moyen et au moins trois blocs gagnés.
+
+4. Diagnostic sectoriel et volatilité
+
+Les 100 actions disposent d'un secteur et d'une sous-industrie GICS. LightGBM
+place au moins trois titres d'un même secteur dans son Top 5 sur 67,2 % des
+séances, contre 49,2 % pour la logistique. Quand les cinq sont du même secteur,
+la précision descend à 37,8 % pour LightGBM et à 36,7 % pour la logistique.
+Ce cas ne représente que 46 et 42 séances respectivement. À quatre titres du
+même secteur, les précisions atteignent au contraire 41,2 % et 41,9 %.
+Ces observations ne justifient pas d'imposer un plafond sectoriel systématique.
+
+En moyenne, les actions sélectionnées devancent les autres titres de leur secteur
+à J+1 de 8,91 points de base pour LightGBM et de 5,58 pour la logistique
+(1 point de base = 0,01 %). Face aux pairs de la même sous-industrie, ces avances
+tombent à 2,95 et 0,94 points de base. La comparaison exige deux pairs hors Top 5.
+Elle couvre donc moins d'observations au niveau sous-industrie. La classification
+est une photographie actuelle appliquée au passé, sur un univers lui-même figé.
+Ces chiffres décrivent une association et ne démontrent pas une cause.
+
+L'unique hypothèse de volatilité testée définit un VIX élevé par le 75e percentile
+du VIX quotidien de la période d'entraînement de chaque pli. Sur 276 séances à
+VIX élevé, LightGBM obtient 41,52 % contre 38,84 % pour la logistique. Sur les
+724 autres, il obtient 39,45 % contre 39,89 %. Le premier pli regroupe à lui
+seul 207 des 276 séances de VIX élevé. Une règle réservant LightGBM au VIX
+élevé reste une hypothèse à tester sur des dates ultérieures.
+
+5. Ce qui fonctionne aujourd'hui
+
+Le notebook src/train_model.ipynb entraîne sur CPU, compare les candidats,
+sauvegarde le modèle quotidien sur Drive et recharge celui-ci pour classer une
+séance avec seulement la date, le ticker et les indicateurs. Il affiche le Top 5,
+la séance visée et exporte le classement complet. En l'absence de fichier du
+jour, il affiche explicitement un classement historique sur la dernière séance.
+
+D'après les sorties Colab, le modèle sauvegardé est encore la logistique à
+13 indicateurs entraînée sur les extrêmes, dont la dernière date d'entraînement
+est le 12 novembre 2025. Son test final donne 37,2 % de Precision@5 contre
+30,0 % de référence sur 250 séances évaluées, avec une AUC moyenne de 0,495.
+Le binaire Drive n'est pas présent dans la copie locale. Les 39,60 % de la
+nouvelle logistique sont un résultat de validation pour une autre cible.
+
+Exemple concret : le classement historique produit avec les données du vendredi
+13 novembre 2026 plaçait DELL, AMD, LRCX, AMAT et KLAC en tête pour le lundi
+16 novembre. Sur les rendements ajustés réellement observés parmi les 100 titres,
+leurs rangs respectifs ont été 98, 96, 97, 95 et 94. La Precision@5 a été
+de 0/5 ce jour-là. Ce classement a été reconstitué a posteriori.
+
+6. Décision et prochaines étapes
+
+Le candidat retenu pour un suivi prospectif est la logistique « haut contre
+le reste ». Il reste à la sauvegarder séparément puis à enregistrer ses Top 5
+avant chaque séance visée. Le diagnostic récent a préservé le modèle quotidien
+et le test final. Aucun LSTM n'entre dans les résultats présentés.
+
+Le projet livre actuellement un classement. Pour évaluer le portefeuille,
+il restera à simuler les achats à un prix accessible après le signal, la durée
+réelle de détention, le rééquilibrage hebdomadaire et les frais. La Precision@5
+ne mesure pas le rendement net. L'interface, l'allocation Markowitz et ce
+backtest de portefeuille restent à implémenter.
+
+Où retrouver les résultats
+  src/train_model.ipynb                       Entraînement, sorties Colab, classement
+  src/quantpilot.py                           Audit, modèles et évaluation
+  src/validation_top5.py                      Analyse comparative sur CPU
+  data/processed/dataset.info.json            Rapport du jeu de données reconstruit
+  reports/validation_top5/blocks.csv          Métriques des quatre blocs
+  reports/validation_top5/intervals.csv       Incertitude des écarts appariés
+  reports/validation_top5/sectors.csv         Secteurs, sous-industries et pairs
+  reports/validation_top5/vix.csv             Seuils et résultats par régime
+  reports/validation_top5/validation_top_rest.parquet   Scores hors échantillon

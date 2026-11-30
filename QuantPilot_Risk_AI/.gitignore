@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+models/*.joblib
+models/*.json
+reports/*.csv
+reports/*.csv.gz
+reports/checkpoints/
+reports/*.png
+data/processed/*.parquet
+data/processed/*.json
