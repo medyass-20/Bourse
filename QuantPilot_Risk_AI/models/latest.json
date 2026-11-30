@@ -1,0 +1,74 @@
+{
+  "model_name": "hist_gradient_boosting",
+  "hyperparameters": {
+    "preprocessing_steps": [
+      "simpleimputer"
+    ],
+    "classifier": "HistGradientBoostingClassifier",
+    "classifier_parameters": {
+      "categorical_features": "from_dtype",
+      "class_weight": null,
+      "early_stopping": false,
+      "interaction_cst": null,
+      "l2_regularization": 2,
+      "learning_rate": 0.08,
+      "loss": "log_loss",
+      "max_bins": 255,
+      "max_depth": null,
+      "max_features": 1.0,
+      "max_iter": 120,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 80,
+      "monotonic_cst": null,
+      "n_iter_no_change": 10,
+      "random_state": 42,
+      "scoring": "loss",
+      "tol": 1e-07,
+      "validation_fraction": 0.1,
+      "verbose": 0,
+      "warm_start": false
+    }
+  },
+  "features": [
+    "RV5",
+    "RV10",
+    "RV20",
+    "RV60",
+    "RV5_RV20",
+    "DailyRange",
+    "Range5",
+    "ATR14Normalized",
+    "BollingerWidth20",
+    "Return1",
+    "Return5",
+    "Return20",
+    "MaxAbsReturn5",
+    "DownsideVol20",
+    "Drawdown20",
+    "RelativeVolume20",
+    "VolumeChange5",
+    "Gap",
+    "SP500Return5",
+    "SP500Vol20",
+    "VIX",
+    "VIXChange5"
+  ],
+  "training_start": "2016-02-18",
+  "training_end": "2026-11-12",
+  "last_target_date": "2026-11-13",
+  "amplitude_threshold_q": 2.3963973280175126,
+  "decision_threshold": 0.5,
+  "horizon": "next_market_session",
+  "model_version": "2.0.0",
+  "libraries": {
+    "python": "3.11.5",
+    "pandas": "2.3.3",
+    "numpy": "2.4.0",
+    "scikit_learn": "1.9.1"
+  },
+  "data_sha256": {
+    "prices": "ef5d0f0762c21c3bc2161b222c4d7472e49ca1d1d282e24edaa65e9274013594",
+    "market": "7b66f340bf8158019c5758bbdb8b5e73399f38f09981256313f15588ca0936e6"
+  },
+  "model_sha256": "2b381914c8d74736f99ccaf654dd72998bb8d4fbd3ca5149bfe43a56fa3c9eed"
+}

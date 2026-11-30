@@ -1,16 +1,16 @@
 {
   "project_version": "2.0.0",
   "source_files": [
-    "C:\\Bourse\\data\\processed\\prices.parquet",
-    "C:\\Bourse\\data\\processed\\market.parquet"
+    "C:\\Users\\medwa\\Documents\\Bourse\\data\\processed\\prices.parquet",
+    "C:\\Users\\medwa\\Documents\\Bourse\\data\\processed\\market.parquet"
   ],
-  "source_rows": 269409,
+  "source_rows": 270309,
   "tickers": 100,
-  "market_sessions": 2762,
+  "market_sessions": 2771,
   "date_min": "2015-11-19",
-  "date_max": "2026-11-13",
-  "feature_rows": 263409,
-  "labeled_rows": 263308,
+  "date_max": "2026-11-27",
+  "feature_rows": 264309,
+  "labeled_rows": 264208,
   "inference_rows": 101,
   "reference_counts": {
     "raw_price_rows": 269409,
@@ -20,14 +20,14 @@
     "labeled_rows": 263248
   },
   "deltas_vs_reference": {
-    "raw_price_rows": 0,
+    "raw_price_rows": 900,
     "tickers": 0,
-    "market_sessions": 0,
-    "feature_rows": 60,
-    "labeled_rows": 60
+    "market_sessions": 9,
+    "feature_rows": 960,
+    "labeled_rows": 960
   },
   "reference_delta_explanation": "Les dimensions des sources sont identiques au snapshot. Le constructeur actuel retient chaque ligne dont les 22 features sont finies après une fenêtre RV60 de 60 rendements observés; il obtient 60 lignes de plus que le compte de features de référence. L’audit antérieur ne fournit pas le masque ligne par ligne permettant d’attribuer ces 60 lignes à une exclusion précise. Les cibles complètes restent décalées du même nombre, car les 101 lignes sans séance cible disponible sont conservées pour l’inférence.",
-  "strict_float_ohlc_comparison_violations": 46,
+  "strict_float_ohlc_comparison_violations": 32,
   "max_ohlc_float_violation": 2.842170943040401e-14,
   "ohlc_validation_tolerance": "1e-12 * max(abs(OHLC), 1), pour tolérer l’arrondi IEEE aux bornes égales",
   "features": [

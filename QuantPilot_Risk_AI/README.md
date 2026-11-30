@@ -29,8 +29,7 @@ Après exécution Colab, copiez `models/latest.joblib` et `models/latest.json`, 
 
 ```powershell
 python -m pip install -r QuantPilot_Risk_AI/requirements.txt
-Set-Location QuantPilot_Risk_AI
-python -m streamlit run app.py
+python -m streamlit run QuantPilot_Risk_AI/app.py
 ```
 
 La vue «Prochaine séance» présente une prévision calculée après la dernière clôture chargée, clairement signalée comme non observée. La vue de rejeu compare un fichier de prédictions hors échantillon archivé à une cible réalisée; elle refuse la comparaison si les High, Low et Close cibles ne sont pas disponibles.
