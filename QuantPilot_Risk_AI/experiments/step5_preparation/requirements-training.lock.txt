@@ -1,0 +1,13 @@
+# Python 3.11.5; observed local training dependencies
+numpy==2.4.0
+pandas==2.3.3
+pyarrow==22.0.0
+scikit-learn==1.9.1
+scipy==1.17.1
+joblib==1.6.0
+threadpoolctl==3.8.0
+python-dateutil==2.9.0.post0
+pytz==2025.2
+tzdata==2025.3
+narwhals==2.14.0
+six==1.17.0

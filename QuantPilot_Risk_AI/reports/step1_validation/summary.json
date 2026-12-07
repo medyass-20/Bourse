@@ -1,0 +1,106 @@
+{
+  "scope": "Step 1 only; preparation performed in memory, no training or artifact replacement",
+  "snapshot": "Current local processed inputs through 2026-11-27; original immutable CDC snapshot not identified",
+  "before": {
+    "source_rows": 270309,
+    "market_sessions": 2771,
+    "feature_rows": 264309,
+    "labeled_rows": 264208,
+    "inference_rows": 101,
+    "date_max": "2026-11-27",
+    "feature_rows_to_2026_11_13": 263409
+  },
+  "after": {
+    "source_rows": 270309,
+    "market_sessions": 2771,
+    "feature_rows": 264249,
+    "labeled_rows": 264148,
+    "inference_rows": 101,
+    "date_max": "2026-11-27",
+    "feature_rows_to_2026_11_13": 263349
+  },
+  "excluded_source_rows_by_reason": {
+    "insufficient_history": 6000,
+    "historical_gap": 60
+  },
+  "unavailable_targets_retained_for_inference": {
+    "next_session_unavailable": 100,
+    "missing_target_session": 1
+  },
+  "newly_excluded_rows_by_reason": {
+    "historical_gap": 60
+  },
+  "newly_excluded_tickers": {
+    "IBKR": 60
+  },
+  "newly_excluded_date_min": "2019-10-09",
+  "newly_excluded_date_max": "2020-01-03",
+  "cdc_reference_period": {
+    "date_max": "2026-11-13",
+    "current_source_rows": 269409,
+    "current_market_sessions": 2762,
+    "after_feature_rows": 263349,
+    "after_labeled_rows": 263248,
+    "inference_rows": 101,
+    "note": "Reconstruction in memory from current sources truncated at the CDC cutoff; matching counts do not establish identity with the original immutable CDC snapshot."
+  },
+  "protected_files_unchanged": true,
+  "protected_sha256": {
+    "src\\ingestion.py": "62a27b78bdf4765ae8455d496168043725fc204220ffd76412b95b40885f8528",
+    "data\\processed\\.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "data\\processed\\dataset.info.json": "81f981d345732abaf37788995190476f534a8b40f96519a28e4e407c4abc169f",
+    "data\\processed\\dataset.parquet": "32a07a7b05657a33ee2a1b746d2e4efc2d417691ad56deeeaa98aab02e15d886",
+    "data\\processed\\dataset_full.parquet": "b695e2ea5a7cedbd8f8c0b8dd03d3b88d588c3db6748a9025918db4491bc21d5",
+    "data\\processed\\dataset_full_info.json": "1ada029b981b049994ed0c1324924b9bcb99da9183fc903f24bc5740d6d40b53",
+    "data\\processed\\dataset_info.json": "dd20a241d191d0fdef26f3682ef71ed4014dea246641810d75ffe347b3f37044",
+    "data\\processed\\market.parquet": "e5193ebc6329af74b1adc0b7639f46ee82995a841f04371c6e9da714bd16657a",
+    "data\\processed\\prices.parquet": "2cadf330b02bb7d0b1c6b327cace7264caca894a61af9fd85d15e281311607b4",
+    "data\\processed\\prix_2026-11-27.parquet": "2d6ac6ba43ebb5b93b39d812465c9259a141b14de110eb6b7e11dd241a771d5c",
+    "data\\processed\\seance.parquet": "8958e7411e29a12197cde1aa4f7f82d36104c67455fe4a0cebe832887035b40a",
+    "data\\processed\\seance_2026-11-09.parquet": "8958e7411e29a12197cde1aa4f7f82d36104c67455fe4a0cebe832887035b40a",
+    "data\\processed\\seance_2026-11-20.parquet": "1d4b57b6505bdfd0c3ca736e38fcd0354c8b8e9a3ef07af518ca8ab70de1ba8d",
+    "data\\processed\\seance_2026-11-25.parquet": "4622168a941309f1ce0d99af0e3d9de8679bbd413fbd99390f78b317d2eabf69",
+    "data\\raw\\last_ingestion.json": "5fac8d4c5d100cb947502056f9ca1837d2ba304aec5ad9c8756e052f3a882f4b",
+    "data\\raw\\market\\.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "data\\raw\\market\\market.parquet": "d61ba1088e1a8025e54823ec2054ede2b3e3f7b109ebe476963c8ecadedfa8a6",
+    "data\\raw\\prices\\.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "data\\raw\\prices\\prices.parquet": "c6c22f30dc8919bfc887d7e3b77546b9eb25346f0e11122ec1595657f3d3c7aa",
+    "models\\.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "QuantPilot_Risk_AI\\models\\.gitkeep": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+    "QuantPilot_Risk_AI\\models\\evaluation.joblib": "4eac6ca2db06b29b1aa99b5669657ff730b57dde57d605957e45371a831aea12",
+    "QuantPilot_Risk_AI\\models\\latest.joblib": "2b381914c8d74736f99ccaf654dd72998bb8d4fbd3ca5149bfe43a56fa3c9eed",
+    "QuantPilot_Risk_AI\\models\\latest.json": "5d36386e6aca639b15f643198f4267cee73a3d4b08b386c636a8d0531581e703",
+    "QuantPilot_Risk_AI\\data\\processed\\.gitkeep": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+    "QuantPilot_Risk_AI\\data\\processed\\risk_dataset.parquet": "297e595d70c6ea4d212e0c8faa6e522f6a94b500922891f8ef9abbadda7927e8",
+    "QuantPilot_Risk_AI\\data\\processed\\risk_dataset_info.json": "4c8c2759cb6035a9242f75f75fc782812ef6e6f47787f42293c7149c34008639"
+  },
+  "complete_window_regression": {
+    "retained_rows_compared": 264249,
+    "indicators": 22,
+    "all_within_tolerance": true,
+    "rtol": 1e-08,
+    "atol": 1e-12,
+    "maximum_absolute_difference": 2.5340146647678807e-13
+  },
+  "tests": {
+    "before": {
+      "risk_ai_passed": 9,
+      "root_without_calendar_tests_passed": 49,
+      "full_root_initial_blocker": "exchange_calendars not installed"
+    },
+    "after": {
+      "combined_passed": 79,
+      "risk_ai_passed": 22,
+      "root_passed": 57,
+      "new_targeted_tests": 13,
+      "subtests_passed": 102,
+      "failures": 0
+    },
+    "environment": {
+      "pandas": "2.3.3",
+      "numpy": "2.4.0",
+      "exchange_calendars": "4.13.4 (isolated temporary dependency appended to sys.path)"
+    },
+    "warning": "One existing pytest plugin deprecation warning (anyio CallSpec2)."
+  }
+}

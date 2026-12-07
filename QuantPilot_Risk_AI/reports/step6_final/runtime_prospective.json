@@ -1,0 +1,8 @@
+{
+  "dataset": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\reports\\step6_final\\prospective\\snapshot_2026-12-04\\risk_dataset.parquet",
+  "prices": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\reports\\step6_final\\prospective\\snapshot_2026-12-04\\prices.parquet",
+  "models": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\experiments\\step5_preparation\\runs\\b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a\\models",
+  "reports": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\experiments\\step5_preparation\\runs\\b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a",
+  "archive": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\reports\\step6_final\\prospective\\signals.sqlite3",
+  "notice": "Suivi prospectif r\u00e9el \u2014 nouveau mod\u00e8le de l'\u00e9tape 5. R\u00e9sultats publi\u00e9s apr\u00e8s cl\u00f4ture et disponibilit\u00e9 des cours."
+}

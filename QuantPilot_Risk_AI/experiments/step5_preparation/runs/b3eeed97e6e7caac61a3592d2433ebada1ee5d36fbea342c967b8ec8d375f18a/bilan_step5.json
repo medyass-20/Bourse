@@ -1,0 +1,195 @@
+{
+  "status": "step_5_complete",
+  "preflight_RUN_TRAINING": false,
+  "execution_RUN_TRAINING": true,
+  "execution_environment": "local CPU matching exact lock",
+  "colab": "Unavailable; no Colab version mismatch measured. Used compatible local CPU environment.",
+  "protocol": {
+    "selection": "Macro F1 per fold, weighted by validation observation counts over four temporal folds",
+    "params_fixed_before_test": true,
+    "test_used_for_tuning": false,
+    "random_state": 42
+  },
+  "snapshot": {
+    "cutoff": "2026-11-13",
+    "dataset_sha256": "bc9f45b0275d9734ebe5ac34a4e565fcf601c5887aa0130d96daf1b43cf43349",
+    "counts": {
+      "prices": 269409,
+      "market_sessions": 2762,
+      "tickers": 100,
+      "feature_rows": 263349,
+      "labeled_rows": 263248,
+      "inference_rows": 101,
+      "source_start": "2015-11-19",
+      "source_end": "2026-11-13"
+    },
+    "kind": "Corrected reconstruction from current sources; original immutable CDC snapshot unavailable"
+  },
+  "selected_model": "hist_gradient_boosting",
+  "validation_summary": [
+    {
+      "model": "hist_gradient_boosting",
+      "f1_macro_weighted": 0.7166419281725056,
+      "folds": 4
+    },
+    {
+      "model": "logistic_regression",
+      "f1_macro_weighted": 0.7143288433185616,
+      "folds": 4
+    },
+    {
+      "model": "persistence",
+      "f1_macro_weighted": 0.6770308059531926,
+      "folds": 4
+    },
+    {
+      "model": "majority",
+      "f1_macro_weighted": 0.36800058804139224,
+      "folds": 4
+    }
+  ],
+  "test_metrics": [
+    {
+      "model": "hist_gradient_boosting",
+      "selected_by_validation": true,
+      "n": 24900,
+      "accuracy": 0.7187951807228916,
+      "balanced_accuracy": 0.720976822766487,
+      "f1_macro": 0.7180407499781161,
+      "precision_class_0": 0.6799206180452194,
+      "precision_class_1": 0.7696228338430173,
+      "recall_class_0": 0.7941882606176008,
+      "recall_class_1": 0.6477653849153732,
+      "roc_auc": 0.797954079433863,
+      "confusion_matrix": [
+        [
+          9593,
+          2486
+        ],
+        [
+          4516,
+          8305
+        ]
+      ],
+      "n_actions_covered": 100,
+      "coverage": 1.0,
+      "daily_accuracy_mean": 0.7187951807228916
+    },
+    {
+      "model": "majority",
+      "selected_by_validation": false,
+      "n": 24900,
+      "accuracy": 0.4851004016064257,
+      "balanced_accuracy": 0.5,
+      "f1_macro": 0.3266448524838422,
+      "precision_class_0": 0.4851004016064257,
+      "precision_class_1": 0.0,
+      "recall_class_0": 1.0,
+      "recall_class_1": 0.0,
+      "roc_auc": 0.5,
+      "confusion_matrix": [
+        [
+          12079,
+          0
+        ],
+        [
+          12821,
+          0
+        ]
+      ],
+      "n_actions_covered": 100,
+      "coverage": 1.0,
+      "daily_accuracy_mean": 0.48510040160642565
+    },
+    {
+      "model": "persistence",
+      "selected_by_validation": false,
+      "n": 24900,
+      "accuracy": 0.6710441767068273,
+      "balanced_accuracy": 0.6707266527133828,
+      "f1_macro": 0.6707350077074596,
+      "precision_class_0": 0.6612207662962348,
+      "precision_class_1": 0.6802678710481234,
+      "recall_class_0": 0.6600711979468499,
+      "recall_class_1": 0.6813821074799158,
+      "roc_auc": 0.6707266527133828,
+      "confusion_matrix": [
+        [
+          7973,
+          4106
+        ],
+        [
+          4085,
+          8736
+        ]
+      ],
+      "n_actions_covered": 100,
+      "coverage": 1.0,
+      "daily_accuracy_mean": 0.6710441767068274
+    }
+  ],
+  "historical_criteria": {
+    "accuracy_at_least_70_percent": true,
+    "macro_f1_beats_persistence": true
+  },
+  "gain_over_persistence_pp": {
+    "accuracy": 4.775100401606435,
+    "f1_macro": 4.730574227065643
+  },
+  "gain_over_cdc_rounded_pp": {
+    "accuracy": 0.05951807228916639,
+    "f1_macro": 0.06407499781160286
+  },
+  "cdc_reference": {
+    "accuracy": 0.7182,
+    "f1_macro": 0.7174,
+    "balanced_accuracy": 0.7205,
+    "precision_class_1": 0.7711,
+    "recall_class_1": 0.6439,
+    "confusion_matrix": [
+      [
+        9628,
+        2451
+      ],
+      [
+        4565,
+        8256
+      ]
+    ],
+    "source": "CDC_AI.pdf page 5; displayed percentages rounded"
+  },
+  "verification": {
+    "reloaded_model_reproduces_scores": true,
+    "labels_recomputed_from_target_prices": true,
+    "metadata_and_model_hashes_match": true,
+    "tests": {
+      "pytest_tests_passed": 5,
+      "subtests_passed": 7,
+      "junit_cases": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "subtests": 7,
+    "protected_files_unchanged": 94,
+    "streamlit_uses_original_model": true
+  },
+  "artifacts": {
+    "evaluation_model": "models/evaluation.joblib",
+    "evaluation_metadata": "models/evaluation.json",
+    "final_model": "models/latest.joblib",
+    "final_metadata": "models/latest.json",
+    "validation": "metrics_by_fold.csv",
+    "selection": "validation_summary.csv",
+    "historical_test": "test_metrics.csv",
+    "pilot_comparison": "comparison_cdc.csv",
+    "predictions": "test_predictions.csv.gz",
+    "execution": "executed_notebook.ipynb"
+  },
+  "limitations": [
+    "The snapshot is a corrected reconstruction, not the original immutable pilot snapshot",
+    "Previously consulted historical test: exploratory evaluation, no independent prospective confirmation",
+    "Recall of high amplitude remains lower than persistence"
+  ],
+  "scope": "Stopped after step 5 results; no deployment, no Streamlit model switch, no step 6 prospective work"
+}

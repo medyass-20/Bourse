@@ -1,0 +1,20 @@
+{
+  "action": "MSFT",
+  "statut": "Rejeu historique",
+  "displayed_metrics": {
+    "Données utilisées (J)": "20/11/2026",
+    "Séance cible (J+1)": "23/11/2026",
+    "Classe prédite": "Amplitude élevée",
+    "Score « Amplitude élevée »": "95.4 %",
+    "Clôture ajustée utilisée": "$484.52",
+    "Seuil d’amplitude q": "2.3964 %",
+    "Seuil de décision du score": "50.0 %"
+  },
+  "notice": [
+    "Le score est une probabilité estimée non calibrée de la classe « Amplitude élevée ». La prévision porte sur l’amplitude intrajournalière de la séance cible, indépendamment du sens de variation du cours."
+  ],
+  "observed_result": [
+    "Résultat observé de J+1 : Amplitude élevée · amplitude 3.4782 %."
+  ],
+  "recent_indicators_through": "2026-11-20"
+}

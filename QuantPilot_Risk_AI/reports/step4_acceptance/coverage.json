@@ -1,0 +1,100 @@
+[
+  {
+    "requirement": "F01",
+    "description": "Importer et valider les sources sans mutation",
+    "existing": [
+      "tests/test_input_quality.py::InputQualityTests::test_invalid_ohlc_and_volumes_are_rejected",
+      "tests/test_input_quality.py::InputQualityTests::test_invalid_dates_and_tickers_are_rejected",
+      "tests/test_input_quality.py::InputQualityTests::test_bad_schema_duplicates_and_calendar_mismatch_are_rejected",
+      "tests/test_input_quality.py::InputQualityTests::test_loader_and_dataset_write_only_requested_outputs"
+    ],
+    "added": [],
+    "result": "passed"
+  },
+  {
+    "requirement": "F02",
+    "description": "22 indicateurs causaux, continuite et cible J+1",
+    "existing": [
+      "tests/test_input_quality.py::HistoricalWindowTests::test_all_22_values_match_independent_formulas_on_complete_history",
+      "tests/test_input_quality.py::HistoricalWindowTests::test_gap_invalidates_dependent_windows_then_recovers",
+      "tests/test_input_quality.py::HistoricalWindowTests::test_missing_target_does_not_jump_to_later_ticker_session"
+    ],
+    "added": [
+      "tests/test_acceptance_f01_f08.py::FrozenModelJourneyTests::test_parquet_to_22_features_to_frozen_model_score_is_causal"
+    ],
+    "result": "passed"
+  },
+  {
+    "requirement": "F03",
+    "description": "Quatre plis purges et selection par F1 macro pondere",
+    "existing": [
+      "tests/test_leakage.py::LeakageTests::test_chronological_splits_purge_labels_crossing_boundaries",
+      "tests/test_labels.py::LabelTests::test_threshold_is_derived_from_train_values"
+    ],
+    "added": [
+      "tests/test_acceptance_f01_f08.py::ExperimentAcceptanceTests::test_all_four_folds_and_final_test_purge_crossing_targets",
+      "tests/test_acceptance_f01_f08.py::ExperimentAcceptanceTests::test_model_selection_uses_weighted_validation_f1_not_accuracy"
+    ],
+    "limit": "Tests de logique uniquement. Execution Colab et nouvelle validation scientifique reservees a l etape 5.",
+    "result": "passed"
+  },
+  {
+    "requirement": "F04",
+    "description": "Prevoir J+1 sans ses cours avec le modele gele",
+    "existing": [
+      "tests/test_signal_archive.py::SignalArchiveTests::test_complete_contract_without_any_target_price",
+      "tests/test_signal_archive.py::SignalArchiveTests::test_session_choice_holiday_weekend_dst_and_early_close",
+      "tests/test_signal_archive.py::SignalArchiveTests::test_insufficient_or_invalid_calendar_is_explicit"
+    ],
+    "added": [
+      "tests/test_acceptance_f01_f08.py::FrozenModelJourneyTests::test_parquet_to_22_features_to_frozen_model_score_is_causal"
+    ],
+    "result": "passed"
+  },
+  {
+    "requirement": "F05",
+    "description": "Tableau, score de classe elevee et filtres",
+    "existing": [
+      "tests/test_dashboard_f05_f06.py::PresentationTests::test_table_keeps_class_one_score_for_both_predictions",
+      "tests/test_dashboard_f05_f06.py::DashboardAcceptanceTests::test_normal_and_high_action_sheets_dates_thresholds_and_filters"
+    ],
+    "added": [],
+    "result": "passed"
+  },
+  {
+    "requirement": "F06",
+    "description": "Fiche action, dates, seuils distincts et statut",
+    "existing": [
+      "tests/test_dashboard_f05_f06.py::DashboardAcceptanceTests::test_normal_and_high_action_sheets_dates_thresholds_and_filters",
+      "tests/test_dashboard_f05_f06.py::DashboardAcceptanceTests::test_existing_archived_replay_sheet_and_export_are_read_only"
+    ],
+    "added": [],
+    "result": "passed"
+  },
+  {
+    "requirement": "F07",
+    "description": "Resultat disponible seulement apres cloture et disponibilite des cours",
+    "existing": [
+      "tests/test_signal_archive.py::SignalArchiveTests::test_outcomes_wait_until_close_use_recorded_q_and_preserve_signal",
+      "tests/test_signal_archive.py::SignalArchiveTests::test_missing_quote_stays_pending_and_later_becomes_observed"
+    ],
+    "added": [
+      "tests/test_acceptance_f01_f08.py::FrozenModelJourneyTests::test_archived_signal_export_waits_for_both_target_close_and_quotes"
+    ],
+    "result": "passed"
+  },
+  {
+    "requirement": "F08",
+    "description": "Archivage, export complet et reprises idempotentes",
+    "existing": [
+      "tests/test_signal_archive.py::SignalArchiveTests::test_csv_preserves_legacy_and_new_contract_columns",
+      "tests/test_signal_archive.py::SignalArchiveTests::test_retry_reuses_original_timestamps_even_after_open",
+      "tests/test_dashboard_compatibility.py::DashboardCompatibilityTests::test_dashboard_and_both_csv_exports_still_work"
+    ],
+    "added": [
+      "tests/test_acceptance_f01_f08.py::FrozenModelJourneyTests::test_historical_replay_cli_roundtrip_preserves_full_export_and_original_archive",
+      "tests/test_acceptance_f01_f08.py::FrozenModelJourneyTests::test_archived_signal_export_waits_for_both_target_close_and_quotes"
+    ],
+    "result": "passed"
+  }
+]

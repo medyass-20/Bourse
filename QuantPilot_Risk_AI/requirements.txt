@@ -8,4 +8,5 @@ streamlit>=1.52.2
 plotly>=5.20
 matplotlib>=3.8
 pytest>=8.0
+exchange-calendars>=4.3
 # Optional notebook challenger only: lightgbm>=4.3

@@ -1,0 +1,10 @@
+{
+  "experiment_fingerprint": "b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a",
+  "selected_model": "hist_gradient_boosting",
+  "selection_source": "sum(n_validation * f1_macro) / sum(n_validation)",
+  "test_accuracy": 0.7187951807228916,
+  "accuracy_target_met": true,
+  "beats_persistence_f1_macro": true,
+  "test_status": "Previously consulted historical test; exploratory comparison",
+  "training_scope": "Colab CPU"
+}

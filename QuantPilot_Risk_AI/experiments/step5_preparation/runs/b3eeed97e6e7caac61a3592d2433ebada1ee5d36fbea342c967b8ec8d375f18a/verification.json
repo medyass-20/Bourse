@@ -1,0 +1,70 @@
+{
+  "independent_metrics": {
+    "accuracy": 0.7187951807228916,
+    "balanced_accuracy": 0.720976822766487,
+    "f1_macro": 0.7180407499781161,
+    "roc_auc": 0.797954079433863
+  },
+  "test_rows": 24900,
+  "test_sessions": 249,
+  "tickers": 100,
+  "confusion_matrix": [
+    [
+      9593,
+      2486
+    ],
+    [
+      4516,
+      8305
+    ]
+  ],
+  "gain_over_persistence_pp": {
+    "accuracy": 4.775100401606435,
+    "f1_macro": 4.730574227065643
+  },
+  "gain_over_cdc_rounded_pp": {
+    "accuracy": 0.05951807228916639,
+    "f1_macro": 0.06407499781160286
+  },
+  "test_scores_reproduced_from_reloaded_evaluation_model": true,
+  "labels_recomputed_from_target_OHLC": true,
+  "validation_weighting_recomputed": true,
+  "model_hashes_and_metadata_verified": true,
+  "protected_files_unchanged": 94,
+  "streamlit_still_uses_existing_model": true,
+  "latest_threshold_q": 2.3962489363139694,
+  "model_hyperparameters": {
+    "preprocessing_steps": [
+      "simpleimputer"
+    ],
+    "classifier": "HistGradientBoostingClassifier",
+    "classifier_parameters": {
+      "categorical_features": "from_dtype",
+      "class_weight": null,
+      "early_stopping": false,
+      "interaction_cst": null,
+      "l2_regularization": 2,
+      "learning_rate": 0.08,
+      "loss": "log_loss",
+      "max_bins": 255,
+      "max_depth": null,
+      "max_features": 1.0,
+      "max_iter": 120,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 80,
+      "monotonic_cst": null,
+      "n_iter_no_change": 10,
+      "random_state": 42,
+      "scoring": "loss",
+      "tol": 1e-07,
+      "validation_fraction": 0.1,
+      "verbose": 0,
+      "warm_start": false
+    }
+  },
+  "model_selection_used_historical_test": false,
+  "historical_criteria": {
+    "accuracy_at_least_70_percent": true,
+    "macro_f1_beats_persistence": true
+  }
+}

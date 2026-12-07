@@ -1,0 +1,100 @@
+Preflight: executing original notebook cell 4 with RUN_TRAINING=False
+{
+  "counts": {
+    "prices": 269409,
+    "market_sessions": 2762,
+    "tickers": 100,
+    "feature_rows": 263349,
+    "labeled_rows": 263248,
+    "inference_rows": 101,
+    "source_start": "2015-11-19",
+    "source_end": "2026-11-13"
+  },
+  "final_evaluation": {
+    "n_train": 238248,
+    "n_test": 24900,
+    "q_train": 2.332081288722336
+  },
+  "experiment_fingerprint": "b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a",
+  "environment": {
+    "python": "3.11.5",
+    "packages": {
+      "numpy": "2.4.0",
+      "pandas": "2.3.3",
+      "pyarrow": "22.0.0",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.17.1",
+      "joblib": "1.6.0",
+      "threadpoolctl": "3.8.0",
+      "python-dateutil": "2.9.0.post0",
+      "pytz": "2025.2",
+      "tzdata": "2025.3",
+      "narwhals": "2.14.0",
+      "six": "1.17.0"
+    }
+  }
+}
+     fold  n_train  n_validation   q_train
+0  fold_1   138402         24849  2.178983
+1  fold_2   163350         24750  2.328436
+2  fold_3   188199         24950  2.326873
+3  fold_4   213248         24900  2.306718
+STOP BEFORE TRAINING. No existing model is replaced.
+Preflight passed. Local environment matches the frozen lock exactly.
+Executing original notebook cell 6: validation_and_selection
+Validation: majority; train=138402; valid=24849; valid_start=2021-11-15; q=2.1789828782909004
+Validation done: majority
+Validation: persistence; train=138402; valid=24849; valid_start=2021-11-15; q=2.1789828782909004
+Validation done: persistence
+Validation: logistic_regression; train=138402; valid=24849; valid_start=2021-11-15; q=2.1789828782909004
+Validation done: logistic_regression
+Validation: hist_gradient_boosting; train=138402; valid=24849; valid_start=2021-11-15; q=2.1789828782909004
+Validation done: hist_gradient_boosting
+Validation: majority; train=163350; valid=24750; valid_start=2022-11-15; q=2.3284364049154767
+Validation done: majority
+Validation: persistence; train=163350; valid=24750; valid_start=2022-11-15; q=2.3284364049154767
+Validation done: persistence
+Validation: logistic_regression; train=163350; valid=24750; valid_start=2022-11-15; q=2.3284364049154767
+Validation done: logistic_regression
+Validation: hist_gradient_boosting; train=163350; valid=24750; valid_start=2022-11-15; q=2.3284364049154767
+Validation done: hist_gradient_boosting
+Validation: majority; train=188199; valid=24950; valid_start=2023-11-15; q=2.3268728752512113
+Validation done: majority
+Validation: persistence; train=188199; valid=24950; valid_start=2023-11-15; q=2.3268728752512113
+Validation done: persistence
+Validation: logistic_regression; train=188199; valid=24950; valid_start=2023-11-15; q=2.3268728752512113
+Validation done: logistic_regression
+Validation: hist_gradient_boosting; train=188199; valid=24950; valid_start=2023-11-15; q=2.3268728752512113
+Validation done: hist_gradient_boosting
+Validation: majority; train=213248; valid=24900; valid_start=2024-11-15; q=2.306718458170873
+Validation done: majority
+Validation: persistence; train=213248; valid=24900; valid_start=2024-11-15; q=2.306718458170873
+Validation done: persistence
+Validation: logistic_regression; train=213248; valid=24900; valid_start=2024-11-15; q=2.306718458170873
+Validation done: logistic_regression
+Validation: hist_gradient_boosting; train=213248; valid=24900; valid_start=2024-11-15; q=2.306718458170873
+Validation done: hist_gradient_boosting
+Selected by weighted validation macro F1: hist_gradient_boosting
+                    model  f1_macro_weighted  folds
+0  hist_gradient_boosting           0.716642      4
+1     logistic_regression           0.714329      4
+2             persistence           0.677031      4
+3                majority           0.368001      4
+Executing original notebook cell 7: historical_test_and_final_refit
+Final fit: hist_gradient_boosting; n=238248; last_target=2025-11-14; q=2.332081288722336
+Final fit done: hist_gradient_boosting
+Final fit: hist_gradient_boosting; n=263248; last_target=2026-11-13; q=2.3962489363139694
+Final fit done: hist_gradient_boosting
+Validation: majority; train=238248; valid=24900; valid_start=2025-11-17; q=2.332081288722336
+Validation done: majority
+Validation: persistence; train=238248; valid=24900; valid_start=2025-11-17; q=2.332081288722336
+Validation done: persistence
+                    model  ...  daily_accuracy_mean
+0  hist_gradient_boosting  ...             0.718795
+1                majority  ...             0.485100
+2             persistence  ...             0.671044
+
+[3 rows x 15 columns]
+Outputs: C:\Users\medwa\Documents\Bourse\QuantPilot_Risk_AI\experiments\step5_preparation\runs\b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a
+No deployment or replacement of the existing models has been performed.
+Execution complete. Existing Streamlit model and all protected files unchanged.

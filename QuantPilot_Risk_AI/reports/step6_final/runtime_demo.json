@@ -1,0 +1,8 @@
+{
+  "dataset": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\reports\\step6_final\\demo\\risk_dataset.parquet",
+  "prices": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\reports\\step6_final\\demo\\prices.parquet",
+  "models": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\experiments\\step5_preparation\\runs\\b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a\\models",
+  "reports": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\experiments\\step5_preparation\\runs\\b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a",
+  "archive": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\reports\\step6_final\\demo\\signals.sqlite3",
+  "notice": "DEMONSTRATION - REJEU HISTORIQUE du 20/11/2026 avec le nouveau modele. Ce rejeu ne compte pas comme suivi prospectif."
+}

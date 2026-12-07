@@ -2,3 +2,13 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Local server state and SQLite transaction files (archives stay versioned).
+/reports/step6_final/streamlit.log
+/reports/step6_final/server.json
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Intermediate fold models; final/evaluation artifacts stay versioned.
+/experiments/step5_preparation/runs/*/checkpoints/
+

@@ -1,0 +1,133 @@
+{
+  "status": "complete",
+  "environment": "local CPU matching exact lock",
+  "colab": "No connected Colab runtime; google.colab is unavailable locally",
+  "elapsed_seconds": 78.92199999978766,
+  "experiment_fingerprint": "b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a",
+  "selected_model": "hist_gradient_boosting",
+  "validation_summary": [
+    {
+      "model": "hist_gradient_boosting",
+      "f1_macro_weighted": 0.7166419281725056,
+      "folds": 4
+    },
+    {
+      "model": "logistic_regression",
+      "f1_macro_weighted": 0.7143288433185616,
+      "folds": 4
+    },
+    {
+      "model": "persistence",
+      "f1_macro_weighted": 0.6770308059531926,
+      "folds": 4
+    },
+    {
+      "model": "majority",
+      "f1_macro_weighted": 0.36800058804139224,
+      "folds": 4
+    }
+  ],
+  "test_metrics": [
+    {
+      "model": "hist_gradient_boosting",
+      "selected_by_validation": true,
+      "n": 24900,
+      "accuracy": 0.7187951807228916,
+      "balanced_accuracy": 0.720976822766487,
+      "f1_macro": 0.7180407499781161,
+      "precision_class_0": 0.6799206180452194,
+      "precision_class_1": 0.7696228338430173,
+      "recall_class_0": 0.7941882606176008,
+      "recall_class_1": 0.6477653849153732,
+      "roc_auc": 0.797954079433863,
+      "confusion_matrix": [
+        [
+          9593,
+          2486
+        ],
+        [
+          4516,
+          8305
+        ]
+      ],
+      "n_actions_covered": 100,
+      "coverage": 1.0,
+      "daily_accuracy_mean": 0.7187951807228916
+    },
+    {
+      "model": "majority",
+      "selected_by_validation": false,
+      "n": 24900,
+      "accuracy": 0.4851004016064257,
+      "balanced_accuracy": 0.5,
+      "f1_macro": 0.3266448524838422,
+      "precision_class_0": 0.4851004016064257,
+      "precision_class_1": 0.0,
+      "recall_class_0": 1.0,
+      "recall_class_1": 0.0,
+      "roc_auc": 0.5,
+      "confusion_matrix": [
+        [
+          12079,
+          0
+        ],
+        [
+          12821,
+          0
+        ]
+      ],
+      "n_actions_covered": 100,
+      "coverage": 1.0,
+      "daily_accuracy_mean": 0.48510040160642565
+    },
+    {
+      "model": "persistence",
+      "selected_by_validation": false,
+      "n": 24900,
+      "accuracy": 0.6710441767068273,
+      "balanced_accuracy": 0.6707266527133828,
+      "f1_macro": 0.6707350077074596,
+      "precision_class_0": 0.6612207662962348,
+      "precision_class_1": 0.6802678710481234,
+      "recall_class_0": 0.6600711979468499,
+      "recall_class_1": 0.6813821074799158,
+      "roc_auc": 0.6707266527133828,
+      "confusion_matrix": [
+        [
+          7973,
+          4106
+        ],
+        [
+          4085,
+          8736
+        ]
+      ],
+      "n_actions_covered": 100,
+      "coverage": 1.0,
+      "daily_accuracy_mean": 0.6710441767068274
+    }
+  ],
+  "decision": {
+    "experiment_fingerprint": "b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a",
+    "selected_model": "hist_gradient_boosting",
+    "selection_source": "sum(n_validation * f1_macro) / sum(n_validation)",
+    "test_accuracy": 0.7187951807228916,
+    "accuracy_target_met": true,
+    "beats_persistence_f1_macro": true,
+    "test_status": "Previously consulted historical test; exploratory comparison",
+    "training_scope": "Colab CPU"
+  },
+  "protected_files_unchanged": 94,
+  "models_sha256": {
+    "evaluation": "f90b466e081cb774788bd07991dceca3e8766429b963155f6db395387b9fce33",
+    "latest": "6b5e78defccf681a36290e31442414b934bf0acec2dc6a79857912db4966174a"
+  },
+  "limitations": [
+    "CDC specifies macro F1 but does not specify fold weighting; current code weights by validation rows",
+    "Matching CDC counts does not establish identity of adjusted historical prices with the original pilot",
+    "Colab dependency installation and Python compatibility not verified locally",
+    "Historical test already consulted: exploratory comparison, not independent prospective confirmation",
+    "Old checkpoints lack code/environment signatures; use only the new fingerprint-scoped run directory"
+  ],
+  "streamlit_model_unchanged": true
+}

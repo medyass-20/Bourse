@@ -1,0 +1,9 @@
+exigence,objet,statut,preuve
+F01,Import et validation,Validé,"test_input_quality.py; snapshot Yahoo séparé, 100 titres admissibles"
+F02,22 indicateurs et cible J+1,Validé,test_acceptance_f01_f08.py; causalité avec le modèle gelé; fenêtres consécutives
+F03,Entraînement et comparaison,Validé sur historique exploratoire,Étape 5 exécutée localement sous verrou; metrics_by_fold.csv et validation_summary.csv
+F04,Prévision prochaine séance,Validé; lot réel émis,100 signaux prospectifs du 04/12 pour le 07/12; génération et archivage avant ouverture
+F05,Tableau de bord,Validé,"AppTest, Chrome réel, filtres, score classe élevée et SHA du modèle chargé"
+F06,Fiche action,Validé,"Captures MSFT, dates, q, seuil de score, historique limité à J et traçabilité"
+F07,Résultat observé,Mécanisme validé; résultat réel en attente,Tests après clôture + cours disponibles; 0 séance prospective réelle observée actuellement
+F08,Archivage et exports,Validé,"SQLite immuable, tests des exports courant/archive/test; SHA latest et evaluation distincts"

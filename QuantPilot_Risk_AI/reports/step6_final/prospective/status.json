@@ -1,0 +1,13 @@
+{
+  "checked_at_utc": "2026-12-07T11:18:18.289930+00:00",
+  "latest_completed_session": "2026-12-04",
+  "target_session": "2026-12-07",
+  "target_open_at_utc": "2026-12-07T14:30:00+00:00",
+  "target_close_at_utc": "2026-12-07T21:00:00+00:00",
+  "prospective_sessions_observed": 0,
+  "status": "pending",
+  "reason": "La s\u00e9ance cible n'est pas encore cl\u00f4tur\u00e9e.",
+  "signals": 100,
+  "model_sha256": "6b5e78defccf681a36290e31442414b934bf0acec2dc6a79857912db4966174a",
+  "generated_at_utc": "2026-12-07T10:56:14.259580+00:00"
+}

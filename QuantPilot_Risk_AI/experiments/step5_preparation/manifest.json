@@ -1,0 +1,151 @@
+{
+  "cutoff": "2026-11-13",
+  "snapshot_kind": "Corrected reconstruction from current sources; original immutable CDC snapshot unavailable",
+  "training_performed": false,
+  "selection_metric": "f1_macro",
+  "fold_aggregation": "sum(n_validation * f1_macro) / sum(n_validation)",
+  "tie_break": "ascending model name",
+  "features": [
+    "RV5",
+    "RV10",
+    "RV20",
+    "RV60",
+    "RV5_RV20",
+    "DailyRange",
+    "Range5",
+    "ATR14Normalized",
+    "BollingerWidth20",
+    "Return1",
+    "Return5",
+    "Return20",
+    "MaxAbsReturn5",
+    "DownsideVol20",
+    "Drawdown20",
+    "RelativeVolume20",
+    "VolumeChange5",
+    "Gap",
+    "SP500Return5",
+    "SP500Vol20",
+    "VIX",
+    "VIXChange5"
+  ],
+  "folds": [
+    {
+      "fold": "fold_1",
+      "n_train": 138402,
+      "n_validation": 24849,
+      "q_train": 2.1789828782909004
+    },
+    {
+      "fold": "fold_2",
+      "n_train": 163350,
+      "n_validation": 24750,
+      "q_train": 2.3284364049154767
+    },
+    {
+      "fold": "fold_3",
+      "n_train": 188199,
+      "n_validation": 24950,
+      "q_train": 2.3268728752512113
+    },
+    {
+      "fold": "fold_4",
+      "n_train": 213248,
+      "n_validation": 24900,
+      "q_train": 2.306718458170873
+    }
+  ],
+  "counts": {
+    "prices": 269409,
+    "market_sessions": 2762,
+    "tickers": 100,
+    "feature_rows": 263349,
+    "labeled_rows": 263248,
+    "inference_rows": 101,
+    "source_start": "2015-11-19",
+    "source_end": "2026-11-13"
+  },
+  "corrected_current_source_counts": {
+    "prices": 270309,
+    "market_sessions": 2771,
+    "tickers": 100,
+    "feature_rows": 264249,
+    "labeled_rows": 264148,
+    "inference_rows": 101,
+    "source_start": "2015-11-19",
+    "source_end": "2026-11-27"
+  },
+  "persisted_legacy_dataset": {
+    "sha256": "297e595d70c6ea4d212e0c8faa6e522f6a94b500922891f8ef9abbadda7927e8",
+    "rows": 264309
+  },
+  "source_files_sha256": {
+    "prices": "2cadf330b02bb7d0b1c6b327cace7264caca894a61af9fd85d15e281311607b4",
+    "market": "e5193ebc6329af74b1adc0b7639f46ee82995a841f04371c6e9da714bd16657a"
+  },
+  "files_sha256": {
+    "exclusions.csv": "3d80623cffcfa19271fabff6a7f44a0103178e75be15a10e628243b9fe00cb8a",
+    "folds.csv": "268a533837ec578120dd3c34dc982805a3c87731b6a671b5a2f8497a84713f99",
+    "market.parquet": "266a8fc9b4b709ba2e209597b2b98be41c9f80047864ea2bea1c03cda1dd9e9f",
+    "prices.parquet": "95fa295bce4bc0efe13ea1d0477b9e3b6a55bfc63dc6e28e017d8eb0c31f1bf0",
+    "requirements-training.lock.txt": "dc224c4c77efacad009945edd642da010d03004f3f007cba21fb00366706b40d",
+    "risk_dataset.parquet": "bc9f45b0275d9734ebe5ac34a4e565fcf601c5887aa0130d96daf1b43cf43349"
+  },
+  "code_sha256": {
+    "risk_ai/__init__.py": "a34a797500ef6b24f55179356701d7ea865f1571411d962eb1f95c2d1608ed4d",
+    "risk_ai/__main__.py": "54daca96f2203f7315d1078b5ae564789d6428d6083565417693ffb0c0b35c31",
+    "risk_ai/backtest.py": "cfcfba277000778b3a11ee1919c143563ccc5eaa69cd0fe6b371077257d366c2",
+    "risk_ai/config.py": "caae785193d9df233020cc3c90dde4233770e92f1174f11e7708820d3cc6fc94",
+    "risk_ai/data_loader.py": "3c64550d5d6d420809f4de0111dce7ff4026bc4a79f37dd96fc9bc0b94876913",
+    "risk_ai/features.py": "3cf9949f41d613ccc932f69decf90435a8364ac852492c5d5e3efca282e66796",
+    "risk_ai/inference.py": "7b852402d883f57dc1a5129ea82726da11813f7915d21542452a1795fe8e036c",
+    "risk_ai/input_validation.py": "f003c355245bb3da9c4f404335e81299aaaeff95ac290047341ae5f6737266c3",
+    "risk_ai/labels.py": "50077cf09ccd80c0eccccf19cf729fb39cee6078ef24de08b51608137042bb0e",
+    "risk_ai/metrics.py": "9cf7ccbb570ff69a3df16866a85d40902ef8818ee4170bfba819def92d754da3",
+    "risk_ai/modeling.py": "3aae1a72e0d84b1a25aae2237c907b2bb4bb6cab54ac135a72de845bd7e4c48b",
+    "risk_ai/presentation.py": "2ec5b281cde3f66356892543c97576bfd33a3f305a0864e4fa37ec6b6bbd89dd",
+    "risk_ai/session_calendar.py": "4bb908f286b3c610f4a9f4f41861ce5ed0db9bc0c82d5b7eb09c2d91c9acc867",
+    "risk_ai/signals.py": "893aa43fc9b4fb04e39fb2ba7c4313ae70b4d4c8656eac46716e29c2f27819b1",
+    "risk_ai/step5_preparation.py": "8403abce8019351c4ce6186fe40f173df6f1ea2964cbe8269c9561babbd047e0",
+    "risk_ai/validation.py": "9770dc7573db8a52ffdc593885ef51e32f51a5b3c9c6310e5215e0ee135a5960"
+  },
+  "environment": {
+    "python": "3.11.5",
+    "packages": {
+      "numpy": "2.4.0",
+      "pandas": "2.3.3",
+      "pyarrow": "22.0.0",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.17.1",
+      "joblib": "1.6.0",
+      "threadpoolctl": "3.8.0",
+      "python-dateutil": "2.9.0.post0",
+      "pytz": "2025.2",
+      "tzdata": "2025.3",
+      "narwhals": "2.14.0",
+      "six": "1.17.0"
+    }
+  },
+  "experiment_fingerprint": "b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a",
+  "run_directory": "runs/b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a",
+  "final_evaluation": {
+    "n_train": 238248,
+    "n_test": 24900,
+    "q_train": 2.332081288722336
+  },
+  "exclusions": {
+    "insufficient_history": 6000,
+    "historical_gap": 60
+  },
+  "unavailable_targets": {
+    "next_session_unavailable": 100,
+    "missing_target_session": 1
+  },
+  "limitations": [
+    "CDC specifies macro F1 but does not specify fold weighting; current code weights by validation rows",
+    "Matching CDC counts does not establish identity of adjusted historical prices with the original pilot",
+    "Colab dependency installation and Python compatibility not verified locally",
+    "Historical test already consulted: exploratory comparison, not independent prospective confirmation",
+    "Old checkpoints lack code/environment signatures; use only the new fingerprint-scoped run directory"
+  ]
+}

@@ -1,0 +1,5 @@
+model,f1_macro_weighted,folds
+hist_gradient_boosting,0.7166419281725056,4
+logistic_regression,0.7143288433185616,4
+persistence,0.6770308059531926,4
+majority,0.36800058804139224,4

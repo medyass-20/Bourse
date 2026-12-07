@@ -1,0 +1,185 @@
+{
+  "stage": "step_6_final_acceptance",
+  "checked_at_utc": "2026-12-07T11:10:15.125411+00:00",
+  "new_model_sha256": "6b5e78defccf681a36290e31442414b934bf0acec2dc6a79857912db4966174a",
+  "old_model_sha256": "2b381914c8d74736f99ccaf654dd72998bb8d4fbd3ca5149bfe43a56fa3c9eed",
+  "configuration": "Process-scoped QUANTPILOT_RUNTIME_CONFIG; original model files and default config unchanged",
+  "test_results_junit": {
+    "tests": 235,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "pytest_top_level_tests": 114,
+  "pytest_subtests": 121,
+  "historical_metrics": [
+    {
+      "model": "hist_gradient_boosting",
+      "selected_by_validation": true,
+      "n": 24900,
+      "accuracy": 0.7187951807228916,
+      "balanced_accuracy": 0.720976822766487,
+      "f1_macro": 0.7180407499781161,
+      "precision_class_0": 0.6799206180452194,
+      "precision_class_1": 0.7696228338430173,
+      "recall_class_0": 0.7941882606176008,
+      "recall_class_1": 0.6477653849153732,
+      "roc_auc": 0.797954079433863,
+      "confusion_matrix": "[[9593, 2486], [4516, 8305]]",
+      "n_actions_covered": 100,
+      "coverage": 1.0,
+      "daily_accuracy_mean": 0.7187951807228916
+    },
+    {
+      "model": "majority",
+      "selected_by_validation": false,
+      "n": 24900,
+      "accuracy": 0.4851004016064257,
+      "balanced_accuracy": 0.5,
+      "f1_macro": 0.3266448524838422,
+      "precision_class_0": 0.4851004016064257,
+      "precision_class_1": 0.0,
+      "recall_class_0": 1.0,
+      "recall_class_1": 0.0,
+      "roc_auc": 0.5,
+      "confusion_matrix": "[[12079, 0], [12821, 0]]",
+      "n_actions_covered": 100,
+      "coverage": 1.0,
+      "daily_accuracy_mean": 0.4851004016064256
+    },
+    {
+      "model": "persistence",
+      "selected_by_validation": false,
+      "n": 24900,
+      "accuracy": 0.6710441767068273,
+      "balanced_accuracy": 0.6707266527133828,
+      "f1_macro": 0.6707350077074596,
+      "precision_class_0": 0.6612207662962348,
+      "precision_class_1": 0.6802678710481234,
+      "recall_class_0": 0.6600711979468499,
+      "recall_class_1": 0.6813821074799158,
+      "roc_auc": 0.6707266527133828,
+      "confusion_matrix": "[[7973, 4106], [4085, 8736]]",
+      "n_actions_covered": 100,
+      "coverage": 1.0,
+      "daily_accuracy_mean": 0.6710441767068274
+    }
+  ],
+  "historical_criteria": {
+    "accuracy_at_least_70_percent": true,
+    "macro_f1_beats_persistence": true
+  },
+  "prospective": {
+    "real_signals": 100,
+    "target_sessions_issued": 1,
+    "sessions_really_observed": 0,
+    "signals_with_observed_result": 0,
+    "signal_date": "2026-12-04",
+    "target_date": "2026-12-07",
+    "generated_at_utc": "2026-12-07T10:56:14.259580+00:00",
+    "archived_at_utc": "2026-12-07T10:56:14.393031+00:00",
+    "target_open_at_utc": "2026-12-07T14:30:00+00:00",
+    "target_close_at_utc": "2026-12-07T21:00:00+00:00",
+    "all_generated_and_archived_before_open": true,
+    "status": "pending"
+  },
+  "demo": {
+    "signal_kind": "historical_replay",
+    "signal_date": "2026-11-20",
+    "target_date": "2026-11-23",
+    "counts_as_prospective": false
+  },
+  "versions": {
+    "python": "3.11.5",
+    "packages": {
+      "numpy": "2.4.0",
+      "pandas": "2.3.3",
+      "pyarrow": "22.0.0",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.17.1",
+      "joblib": "1.6.0",
+      "threadpoolctl": "3.8.0",
+      "python-dateutil": "2.9.0.post0",
+      "pytz": "2025.2",
+      "tzdata": "2025.3",
+      "narwhals": "2.14.0",
+      "six": "1.17.0"
+    },
+    "runtime_observed": {
+      "streamlit": "1.52.2",
+      "plotly": "7.1.0",
+      "yfinance": "1.7.0"
+    }
+  },
+  "protected_existing_files_unchanged": 130,
+  "expected_app_configuration_change": [
+    "QuantPilot_Risk_AI/app.py"
+  ],
+  "matrix": [
+    {
+      "requirement": "F01",
+      "description": "Import et validation",
+      "status": "Validé",
+      "evidence": "test_input_quality.py; snapshot Yahoo séparé, 100 titres admissibles"
+    },
+    {
+      "requirement": "F02",
+      "description": "22 indicateurs et cible J+1",
+      "status": "Validé",
+      "evidence": "test_acceptance_f01_f08.py; causalité avec le modèle gelé; fenêtres consécutives"
+    },
+    {
+      "requirement": "F03",
+      "description": "Entraînement et comparaison",
+      "status": "Validé sur historique exploratoire",
+      "evidence": "Étape 5 exécutée localement sous verrou; metrics_by_fold.csv et validation_summary.csv"
+    },
+    {
+      "requirement": "F04",
+      "description": "Prévision prochaine séance",
+      "status": "Validé; lot réel émis",
+      "evidence": "100 signaux prospectifs du 04/12 pour le 07/12; génération et archivage avant ouverture"
+    },
+    {
+      "requirement": "F05",
+      "description": "Tableau de bord",
+      "status": "Validé",
+      "evidence": "AppTest, Chrome réel, filtres, score classe élevée et SHA du modèle chargé"
+    },
+    {
+      "requirement": "F06",
+      "description": "Fiche action",
+      "status": "Validé",
+      "evidence": "Captures MSFT, dates, q, seuil de score, historique limité à J et traçabilité"
+    },
+    {
+      "requirement": "F07",
+      "description": "Résultat observé",
+      "status": "Mécanisme validé; résultat réel en attente",
+      "evidence": "Tests après clôture + cours disponibles; 0 séance prospective réelle observée actuellement"
+    },
+    {
+      "requirement": "F08",
+      "description": "Archivage et exports",
+      "status": "Validé",
+      "evidence": "SQLite immuable, tests des exports courant/archive/test; SHA latest et evaluation distincts"
+    }
+  ],
+  "commands": {
+    "Installer les dépendances en respectant le verrou d’entraînement": "python -m pip install -r QuantPilot_Risk_AI/requirements.txt -c QuantPilot_Risk_AI/experiments/step5_preparation/requirements-training.lock.txt",
+    "Vérifier le snapshot et l’environnement": "python -m QuantPilot_Risk_AI.risk_ai.step5_preparation",
+    "Lancer la démo historique isolée": "python QuantPilot_Risk_AI/reports/step6_final/launch_app.py --profile QuantPilot_Risk_AI/reports/step6_final/runtime_demo.json --port 8516",
+    "Lancer le tableau prospectif": "python QuantPilot_Risk_AI/reports/step6_final/launch_app.py --profile QuantPilot_Risk_AI/reports/step6_final/runtime_prospective.json --port 8517",
+    "Reproduire le rejeu et son export sans réécrire les signaux": "python QuantPilot_Risk_AI/reports/step6_final/replay_demo.py",
+    "Associer les résultats après le 07/12/2026 à 21 h UTC et publication des cours": "python QuantPilot_Risk_AI/reports/step6_final/monitor.py --refresh-outcomes",
+    "Relancer la recette complète": "python -c \"import sys,pytest; sys.path.insert(0,'QuantPilot_Risk_AI'); sys.path.append('QuantPilot_Risk_AI/.pytest_cache/test_dependencies'); raise SystemExit(pytest.main(['tests','QuantPilot_Risk_AI/tests','-q']))\"",
+    "Revenir au modèle original sans profil": "Remove-Item Env:QUANTPILOT_RUNTIME_CONFIG -ErrorAction SilentlyContinue\npython -m streamlit run QuantPilot_Risk_AI/app.py --server.port 8518"
+  },
+  "limitations": [
+    "Snapshot reconstruit, original immuable du pilote indisponible",
+    "Test historique déjà consulté : comparaison exploratoire, sans confirmation prospective indépendante",
+    "Rappel de la classe élevée inférieur à celui de la persistance",
+    "0 séance prospective réellement observée à la date du rapport; le lot de 100 titres concerne une seule séance",
+    "Les simulations de clôture des tests et les rejeux de démonstration ne sont pas comptés comme observations prospectives"
+  ]
+}
