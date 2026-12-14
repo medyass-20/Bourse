@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from html import escape
 import json
 import sqlite3
@@ -20,6 +21,7 @@ from risk_ai.batch_replay import DEFAULT_ARCHIVE as BATCH_ARCHIVE, signal_sessio
 from risk_ai.runtime import load_runtime
 from risk_ai.home import home_context, market_snapshot
 from risk_ai.interface import chart_colors, navigation, style_chart
+from risk_ai.cycle_schedule import countdown_label, cycle_feedback, read_task_schedule, upcoming_run
 
 runtime = load_runtime()
 DATASET_PATH, PRICES_PATH = runtime["dataset"], runtime["prices"]
@@ -635,7 +637,38 @@ def watch_daily_archive(path):
         st.rerun()
 
 
+@st.cache_data(ttl=15, show_spinner=False)
+def scheduled_cycle():
+    return read_task_schedule()
+
+
+@st.fragment(run_every=1)
+def show_cycle_countdown():
+    now = datetime.now(timezone.utc)
+    previous = st.session_state.get("cycle_countdown_next")
+    if previous is not None and previous <= now:
+        scheduled_cycle.clear()
+    schedule = scheduled_cycle()
+    now = datetime.now(timezone.utc)
+    if previous is not None and previous <= now:
+        st.session_state["cycle_countdown_due"] = previous
+    next_run = upcoming_run(schedule, now)
+    st.session_state["cycle_countdown_next"] = next_run or (previous if previous and previous > now else None)
+    title, detail = countdown_label(schedule, now)
+    since = st.session_state.get("cycle_countdown_due")
+    if schedule is not None and schedule.last_run is not None:
+        since = max(since, schedule.last_run) if since else schedule.last_run
+    message = cycle_feedback(BOURSE_ROOT / "reports/qpai-local-followup", schedule, since=since)
+    with st.container(border=True):
+        st.markdown(f"**{title}**")
+        if detail:
+            st.caption(detail)
+        if message:
+            st.caption(message)
+
+
 mode = navigation()
+show_cycle_countdown()
 if mode == "Prévisions vs résultats observés":
     daily_archive = comparison_daily_archive()
     watch_daily_archive(daily_archive)

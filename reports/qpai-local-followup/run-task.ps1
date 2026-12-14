@@ -60,7 +60,7 @@ try {
     $entry | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $temp -Encoding UTF8
     $last = Join-Path $logs 'last-run.json'
     if (Test-Path -LiteralPath $last) {
-        [IO.File]::Replace($temp, $last, $null)
+        [IO.File]::Replace($temp, $last, [System.Management.Automation.Language.NullString]::Value)
     } else {
         [IO.File]::Move($temp, $last)
     }
