@@ -9,7 +9,7 @@ from .config import DATASET_PATH, MODELS_DIR, PRICES_PATH, REPORTS_DIR
 def load_runtime():
     configured = os.environ.get("QUANTPILOT_RUNTIME_CONFIG")
     defaults = {"dataset": DATASET_PATH, "prices": PRICES_PATH, "models": MODELS_DIR,
-                "reports": REPORTS_DIR, "archive": None, "notice": ""}
+                "reports": REPORTS_DIR, "archive": None, "daily_followup": False, "notice": ""}
     if not configured:
         return defaults
     path = Path(configured).resolve()
@@ -19,4 +19,5 @@ def load_runtime():
             value = Path(spec[key])
             defaults[key] = value if value.is_absolute() else (path.parent / value).resolve()
     defaults["notice"] = spec.get("notice", "Configuration de recette finale")
+    defaults["daily_followup"] = spec.get("daily_followup") is True
     return defaults

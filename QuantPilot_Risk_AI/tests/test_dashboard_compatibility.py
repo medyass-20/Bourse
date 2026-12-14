@@ -1,6 +1,9 @@
 """Integration check against local artifacts, skipped when they are not installed."""
 import io
+import json
+import os
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -28,24 +31,38 @@ class DashboardCompatibilityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, \
                 patch("risk_ai.signals.DEFAULT_ARCHIVE_PATH", Path(tmp) / "signals.sqlite3"), \
                 patch("streamlit.download_button", side_effect=capture):
-            app = AppTest.from_file(str(PROJECT_DIR / "app.py"), default_timeout=30).run()
+            recent_path = PROJECT_DIR / "config/runtime_recent.json"
+            spec = json.loads(recent_path.read_text(encoding="utf-8"))
+            for key in ["dataset", "prices", "models", "reports", "archive"]:
+                spec[key] = str((recent_path.parent / spec[key]).resolve())
+            shutil.copyfile(spec["archive"], Path(tmp) / "signals.sqlite3")
+            spec["archive"] = str(Path(tmp) / "signals.sqlite3")
+            config = Path(tmp) / "runtime.json"
+            config.write_text(json.dumps(spec), encoding="utf-8")
+            with patch.dict(os.environ, {"QUANTPILOT_RUNTIME_CONFIG": str(config)}):
+                app = AppTest.from_file(str(PROJECT_DIR / "app.py"), default_timeout=30).run()
             self.assertEqual(len(app.exception), 0)
             self.assertEqual(len(app.error), 0)
             self.assertEqual(app.dataframe[0].value.columns.tolist(), ["ticker", "predicted_label",
-                "high_amplitude_score_pct", "signal_date", "target_date", "close", "signal_status", "trend"])
+                "high_amplitude_score_pct", "signal_date", "target_date", "close", "signal_status", "trend", "change_pct"])
             self.assertNotIn("target_price", app.dataframe[0].value)
             self.assertNotIn("confidence", app.dataframe[0].value)
             first = captures[-1]
             self.assertTrue(set(SIGNAL_FIELDS).issubset(first.columns))
             self.assertTrue(first.signal_id.is_unique)
             self.assertEqual(len(read_signals(Path(tmp) / "signals.sqlite3")), len(first))
-            app.run()
+            with patch.dict(os.environ, {"QUANTPILOT_RUNTIME_CONFIG": str(config)}):
+                app.run()
             self.assertEqual(first.generated_at_utc.tolist(), captures[-1].generated_at_utc.tolist())
             self.assertEqual(first.signal_id.tolist(), captures[-1].signal_id.tolist())
             if (REPORTS_DIR / "test_predictions.csv.gz").exists():
-                app.sidebar.radio[0].set_value("Rejeu hors échantillon").run()
-                next(button for button in app.button if button.label == "Rejouer cette séance").click().run()
+                with patch.dict(os.environ, {"QUANTPILOT_RUNTIME_CONFIG": str(config)}):
+                    app.selectbox(key="dashboard_view").set_value("Rejeu hors échantillon").run()
+                    next(box for box in app.selectbox if box.label == "Rapport").set_value(Path(spec["reports"]) / "test_predictions.csv.gz").run()
+                    next(button for button in app.button if button.label == "Rejouer cette séance").click().run()
                 self.assertEqual(len(app.exception), 0)
                 self.assertEqual(len(app.error), 0)
                 self.assertIn("observed_class", captures[-1])
                 self.assertIn("observed_label", captures[-1])
+                self.assertLess(pd.Timestamp(captures[-1].date.iloc[0]), pd.Timestamp("2026-05-08"))
+                self.assertTrue(app.dataframe[0].value.close.notna().all())

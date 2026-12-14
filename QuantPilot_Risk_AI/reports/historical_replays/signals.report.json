@@ -1,0 +1,45 @@
+{
+  "signal_kind": "historical_replay",
+  "archive": "C:\\Users\\medwa\\Documents\\Bourse\\QuantPilot_Risk_AI\\reports\\historical_replays\\signals.sqlite3",
+  "prices": "C:\\Users\\medwa\\Documents\\Bourse\\data\\processed\\prices.parquet",
+  "market": "C:\\Users\\medwa\\Documents\\Bourse\\data\\processed\\market.parquet",
+  "sessions": [
+    {
+      "target_date": "2026-11-12",
+      "status": "archived",
+      "signal_date": "2026-11-11",
+      "model_artifact": "evaluation",
+      "model_sha256": "f90b466e081cb774788bd07991dceca3e8766429b963155f6db395387b9fce33",
+      "last_training_date": "2025-11-14",
+      "signals": 100,
+      "observed": 100,
+      "pending": 0,
+      "amplitude_threshold_q": 2.332081288722336
+    },
+    {
+      "target_date": "2026-11-19",
+      "status": "archived",
+      "signal_date": "2026-11-18",
+      "model_artifact": "latest",
+      "model_sha256": "6b5e78defccf681a36290e31442414b934bf0acec2dc6a79857912db4966174a",
+      "last_training_date": "2026-11-13",
+      "signals": 100,
+      "observed": 100,
+      "pending": 0,
+      "amplitude_threshold_q": 2.3962489363139694
+    },
+    {
+      "target_date": "2026-11-23",
+      "status": "archived",
+      "signal_date": "2026-11-20",
+      "model_artifact": "latest",
+      "model_sha256": "6b5e78defccf681a36290e31442414b934bf0acec2dc6a79857912db4966174a",
+      "last_training_date": "2026-11-13",
+      "signals": 100,
+      "observed": 100,
+      "pending": 0,
+      "amplitude_threshold_q": 2.3962489363139694
+    }
+  ],
+  "notice": "Reconstruction rétrospective sur cours ajustés actuels ; ne compte pas comme suivi prospectif."
+}

@@ -1,0 +1,189 @@
+"""Run one NYSE publication and outcome cycle in a dedicated work directory."""
+
+import argparse
+from contextlib import closing
+import json
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+
+import pandas as pd
+
+from src.ingestion import fetch_market, fetch_prices, load_tickers
+
+from . import inference
+from .__main__ import prepare_dataset
+from .config import BOURSE_ROOT
+from .input_validation import normalize_market, normalize_prices
+from .presentation import read_archive
+from .signals import associate_results, issue_signals
+from .step5_preparation import verify_preparation
+from .step6_followup import current_session, selected_model
+
+
+def _seed_archive(source, archive):
+    if not source.is_file():
+        raise FileNotFoundError(source)
+    with TemporaryDirectory(dir=archive.parent) as scratch:
+        copy = Path(scratch) / archive.name
+        with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as original:
+            with closing(sqlite3.connect(copy)) as destination:
+                original.backup(destination)
+        read_archive(copy)
+        copy.replace(archive)
+
+
+def _latest_publication(rows):
+    if rows.empty:
+        return None
+    prospective = rows[rows.signal_kind.eq("prospective")]
+    if prospective.empty:
+        return None
+    latest = prospective[prospective.target_date.eq(prospective.target_date.max())]
+    return {
+        "J": latest.signal_date.max().date().isoformat(),
+        "J_plus_1": latest.target_date.max().date().isoformat(),
+        "published_at_utc": latest.archived_at_utc.max().isoformat(),
+        "signals": len(latest),
+    }
+
+
+def _save_snapshot(work_dir, day, prices, dataset):
+    folder = work_dir / f"snapshot_{day:%Y-%m-%d}"
+    folder.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=work_dir) as scratch:
+        for name, frame in [("prices.parquet", prices), ("risk_dataset.parquet", dataset)]:
+            path = Path(scratch) / name
+            frame.to_parquet(path, index=False)
+            path.replace(folder / name)
+
+
+def _run(archive, state, day, pair):
+    existing = read_archive(archive) if archive.is_file() else pd.DataFrame()
+    latest = _latest_publication(existing)
+    state["last_published"] = latest
+    published = latest is not None and latest["J_plus_1"] == state["J_plus_1"]
+    deadline = pair["target_open_at_utc"]
+    window_closed = inference._utc_now() >= deadline
+    if published:
+        state.update(status="already_published", published_at_utc=latest["published_at_utc"])
+    elif window_closed:
+        state.update(status="window_closed", reason="La prochaine séance a déjà ouvert.")
+
+    pending = existing if existing.empty else existing[
+        existing.result_status.eq("pending") & existing.target_close_at_utc.le(inference._utc_now())
+    ]
+    state.update(outcomes_due=len(pending), outcomes_added=0)
+    can_publish = not published and not window_closed
+    if not can_publish and pending.empty:
+        return
+
+    start = day - pd.Timedelta(days=210)
+    tickers = load_tickers(BOURSE_ROOT / "tickers.txt") if can_publish else []
+    requested = tickers
+    if not pending.empty:
+        start = min(start, pending.target_date.min()) if can_publish else pending.target_date.min()
+        requested = list(dict.fromkeys([*tickers, *pending.ticker]))
+    end = (day + pd.Timedelta(days=1)).date().isoformat()
+    prices, _ = fetch_prices(requested, start.date().isoformat(), end)
+    if not prices.empty:
+        prices = normalize_prices(prices).loc[lambda rows: rows.date.le(day)]
+    if not pending.empty and not prices.empty:
+        results = associate_results(prices, archive, signal_ids=pending.signal_id.tolist())
+        state["outcomes_added"] = int(results.result_status.eq("observed").sum())
+    if not can_publish:
+        return
+
+    history_start = day - pd.Timedelta(days=210)
+    if not prices.empty:
+        prices = prices[prices.ticker.isin(tickers) & prices.date.ge(history_start)]
+    state["latest_price_session"] = None if prices.empty else prices.date.max().date().isoformat()
+    if prices.empty or not prices.date.eq(day).any():
+        state.update(status="waiting_for_data", reason="Cours des actions indisponibles pour J.")
+        return
+    state["missing_tickers_on_J"] = sorted(set(tickers) - set(prices.loc[prices.date.eq(day), "ticker"]))
+    try:
+        market = fetch_market(history_start.date().isoformat(), end)
+    except RuntimeError as exc:
+        state.update(status="waiting_for_data", reason=f"Indices de marché indisponibles : {exc}")
+        return
+    market = market.dropna(subset=["sp500", "vix"])
+    if not market.empty:
+        market = normalize_market(market).loc[lambda rows: rows.date.le(day)]
+    if market.empty or not market.date.eq(day).any():
+        state.update(status="waiting_for_data", reason="S&P 500 ou VIX indisponible pour J.")
+        return
+    dataset, _ = prepare_dataset(prices, market)
+    rows = dataset[dataset.date.eq(day)]
+    if rows.empty:
+        state.update(status="waiting_for_data", reason="Aucun indicateur complet pour J.")
+        return
+
+    verify_preparation()
+    bundle, metadata = inference.load_bundle(selected_model() / "latest.joblib")
+    # Write source data first so committed signals always have a readable snapshot.
+    # The daily profile only selects snapshots referenced by published signals.
+    _save_snapshot(archive.parent, day, prices, dataset)
+    if inference._utc_now() >= deadline:
+        state.update(status="window_closed", reason="Ouverture atteinte avant la publication.")
+        return
+    try:
+        issued = issue_signals(rows, bundle, metadata, archive_path=archive, signal_kind="prospective")
+    except ValueError as exc:
+        if not str(exc).startswith(("Génération prospective refusée:", "Archivage prospectif refusé:")):
+            raise
+        state.update(status="window_closed", reason=str(exc))
+        return
+    publication = _latest_publication(issued)
+    state.update(status="published", published_at_utc=publication["published_at_utc"],
+                 last_published=publication)
+
+
+def run(work_dir, seed_archive=None):
+    work_dir = Path(work_dir).resolve()
+    work_dir.mkdir(parents=True, exist_ok=True)
+    archive = work_dir / "daily_signals.sqlite3"
+    output = work_dir / "daily_status.json"
+    # Serialize cycle decisions and state writes without locking the signal database.
+    with closing(sqlite3.connect(work_dir / ".daily_cycle.sqlite3", timeout=0)) as lock, lock:
+        lock.execute("BEGIN EXCLUSIVE")
+        now, day, pair = current_session()
+        state = {
+            "checked_at_utc": now.isoformat(),
+            "J": day.date().isoformat(),
+            "J_plus_1": pair["target_date"].date().isoformat(),
+            "target_open_at_utc": pair["target_open_at_utc"].isoformat(),
+            "published_at_utc": None,
+            "last_published": None,
+        }
+        try:
+            if seed_archive is not None and not archive.exists():
+                _seed_archive(Path(seed_archive).resolve(), archive)
+            _run(archive, state, day, pair)
+        except Exception as exc:
+            state.update(status="error", reason=str(exc))
+        with TemporaryDirectory(dir=work_dir) as scratch:
+            temporary = Path(scratch) / output.name
+            temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            temporary.replace(output)
+    return state
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work-dir", required=True, type=Path, help="Dossier dédié au cycle.")
+    parser.add_argument("--seed-archive", type=Path, help="Archive à copier lors du premier lancement.")
+    args = parser.parse_args(argv)
+    import yfinance as yf
+
+    yf.set_tz_cache_location(str(args.work_dir.resolve() / "yfinance_cache"))
+    try:
+        state = run(args.work_dir, args.seed_archive)
+    except sqlite3.OperationalError as exc:
+        parser.exit(1, f"Cycle indisponible : {exc}\n")
+    print(json.dumps(state, ensure_ascii=False, indent=2))
+    return int(state["status"] == "error")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

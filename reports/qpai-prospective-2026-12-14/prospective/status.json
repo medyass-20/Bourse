@@ -1,0 +1,14 @@
+{
+  "checked_at_utc": "2026-12-14T00:50:49.620809+00:00",
+  "latest_completed_session": "2026-12-11",
+  "target_session": "2026-12-14",
+  "target_open_at_utc": "2026-12-14T14:30:00+00:00",
+  "target_close_at_utc": "2026-12-14T21:00:00+00:00",
+  "prospective_sessions_observed": 0,
+  "status": "pending",
+  "signals": 100,
+  "admissible_actions": 100,
+  "missing_tickers": [],
+  "model_sha256": "6b5e78defccf681a36290e31442414b934bf0acec2dc6a79857912db4966174a",
+  "generated_at_utc": "2026-12-14T00:51:17.956287+00:00"
+}

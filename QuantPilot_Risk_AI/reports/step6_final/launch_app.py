@@ -23,7 +23,9 @@ if args.serve:
     sys.path.append(str(PROJECT / ".pytest_cache/test_dependencies"))
     from streamlit.web import cli
     sys.argv = ["streamlit", "run", str(PROJECT / "app.py"), "--server.address=127.0.0.1",
-                f"--server.port={args.port}", "--server.headless=true", "--browser.gatherUsageStats=false"]
+                f"--server.port={args.port}", "--server.headless=true", "--browser.gatherUsageStats=false",
+                "--theme.base=light", "--theme.primaryColor=#426328", "--theme.backgroundColor=#FFFFFF",
+                "--theme.secondaryBackgroundColor=#F2F6F1", "--theme.textColor=#26332D"]
     cli.main()
 else:
     with (HERE / "streamlit.log").open("a", encoding="utf-8") as log:

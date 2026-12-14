@@ -13,6 +13,7 @@ from pandas.testing import assert_frame_equal
 
 from risk_ai.config import DATASET_PATH, MODELS_DIR, PROJECT_DIR, REPORTS_DIR
 from risk_ai.presentation import action_history, filter_signals, legacy_replay_signals, read_archive, signal_table
+from risk_ai.home import market_snapshot
 
 
 def example_signals():
@@ -81,8 +82,16 @@ class DashboardAcceptanceTests(unittest.TestCase):
                 patch("risk_ai.signals.DEFAULT_ARCHIVE_PATH", Path(tmp) / "signals.sqlite3"), \
                 patch("streamlit.download_button", side_effect=capture):
             if synthetic:
-                with patch("risk_ai.signals.issue_signals", return_value=example_signals()):
-                    yield AppTest.from_file(str(PROJECT_DIR / "app.py"), default_timeout=30), captures
+                prices = pd.read_parquet(PROJECT_DIR.parent / "data/processed/prices.parquet")
+                snapshot, closes = market_snapshot(prices, "2026-11-27")
+                context = {"signals": example_signals(), "snapshot": snapshot, "quote_date": pd.Timestamp("2026-11-27"),
+                    "latest_closed": pd.Timestamp("2026-11-27"), "expected_target": pd.Timestamp("2026-11-30"),
+                    "data": pd.read_parquet(DATASET_PATH), "signal_snapshot": snapshot, "signal_closes": closes,
+                    "reports": REPORTS_DIR}
+                with patch("risk_ai.home.home_context", return_value=context):
+                    app = AppTest.from_file(str(PROJECT_DIR / "app.py"), default_timeout=30)
+                    app.session_state["home_mode"] = "Rejeu historique"
+                    yield app, captures
             else:
                 yield AppTest.from_file(str(PROJECT_DIR / "app.py"), default_timeout=30), captures
 
@@ -103,7 +112,10 @@ class DashboardAcceptanceTests(unittest.TestCase):
             self.assertEqual(self.metric(app, "Séance cible (J+1)"), "30/11/2026")
             self.assertEqual(self.metric(app, "Seuil d’amplitude q"), "2.3964 %")
             self.assertEqual(self.metric(app, "Seuil de décision du score"), "60.0 %")
-            self.assertTrue(any("non calibrée" in x.value and "sens de variation" in x.value for x in app.info))
+            score_help = next(metric.proto.help for metric in app.metric
+                              if metric.label == "Score « Amplitude élevée »")
+            self.assertIn("non calibrée", score_help)
+            self.assertIn("sens de variation", score_help)
             self.assertTrue(any("Statut : Rejeu historique" in x.value for x in app.markdown))
             table = app.dataframe[0].value
             self.assertEqual(table.set_index("ticker").loc["AAPL", "high_amplitude_score_pct"], 23.)
@@ -135,7 +147,7 @@ class DashboardAcceptanceTests(unittest.TestCase):
         original = read_archive(archive).set_index("ticker")
         with self.app_context() as (app, captures):
             app.run()
-            app.sidebar.radio[0].set_value("Signaux archivés").run()
+            app.selectbox(key="dashboard_view").set_value("Signaux archivés").run()
             next(box for box in app.selectbox if box.label == "Archive").set_value("Exemple archivé AAPL / MSFT").run()
             self.assert_clean(app)
             self.assertEqual(self.metric(app, "Données utilisées (J)"), "20/11/2026")
@@ -158,7 +170,7 @@ class DashboardAcceptanceTests(unittest.TestCase):
     def test_legacy_replay_export_and_fiche_survive_filter_reruns(self):
         with self.app_context() as (app, captures):
             app.run()
-            app.sidebar.radio[0].set_value("Rejeu hors échantillon").run()
+            app.selectbox(key="dashboard_view").set_value("Rejeu hors échantillon").run()
             next(button for button in app.button if button.label == "Rejouer cette séance").click().run()
             self.assert_clean(app)
             self.assertIn("observed_class", captures[-1])

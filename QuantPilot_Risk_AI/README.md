@@ -94,3 +94,95 @@ Dans la barre latérale, choisir **Signaux archivés**, puis **Exemple archivé 
 
 Les filtres ticker/classe s'appliquent au tableau, à la fiche et à l'export. La vue « Rejeu hors échantillon » conserve son export historique et sa fiche lors des changements de filtres. Les métadonnées absentes des anciens rapports, notamment le seuil de décision, restent marquées « Non archivé » ; elles ne sont pas reprises du modèle latest.
 
+## Prévisions vs résultats observés
+
+Depuis la racine `Bourse`, lancer la démo du nouveau modèle :
+
+```powershell
+python QuantPilot_Risk_AI/reports/step6_final/launch_app.py --serve --profile QuantPilot_Risk_AI/reports/step6_final/runtime_demo.json --port 8516
+```
+
+Ouvrir `http://localhost:8516`, déplier la barre latérale et sélectionner **Vue → Prévisions vs résultats observés**. Si le serveur tourne déjà sur ce port, ouvrir directement cette adresse. Par défaut, **Historique 2026** et le suivi prospectif sont sélectionnés lorsqu'ils existent ; sinon, la démo historique et le suivi prospectif sont proposés. D'autres archives peuvent être choisies sans compter deux fois un même `signal_id`.
+
+Cette vue lit exclusivement les archives SQLite en `mode=ro`, avec la jointure existante entre `signals` et `outcomes` sur `signal_id`. Elle fonctionne sans dataset ni modèle chargé et ne déclenche ni téléchargement, ni inférence, ni entraînement, ni association de résultats. Les filtres portent sur la séance cible, le ticker, le type de signal et le modèle archivé.
+
+Le tableau affiche J, J+1, la classe prédite, le score de classe élevée, le seuil d'amplitude q du signal, l'amplitude réelle, la classe observée et le statut **Correcte**, **Incorrecte** ou **En attente**. Les signaux sans résultat restent visibles et sont exclus du dénominateur du taux de réussite. Une sélection sans résultat affiche un taux indisponible, jamais 0 % de réussite.
+
+Les compteurs décrivent la sélection. Le taux et la matrice de confusion sont calculés séparément pour chaque type de signal et chaque SHA-256 de modèle. Les lignes de la matrice représentent la réalité, les colonnes la prévision ; les fausses alertes et amplitudes élevées manquées sont explicitées. Un rejeu historique n'est jamais compté comme suivi prospectif.
+
+Pour la démonstration : sélectionner la cible **23/11/2026**, type **Rejeu historique**. **MSFT** est une prévision correcte et **AAPL** une prévision incorrecte. L'archive historique du nouveau modèle contient 55 prévisions correctes sur 100 évaluées. Pour les résultats en attente, sélectionner le type **Prospectif** et consulter les lignes dont le résultat n'est pas encore archivé. La consultation ne récupère pas les cours manquants.
+
+### Comparer plusieurs séances et préparer de nouveaux rejeux
+
+Les dates initialement proposées (23/11 et 07/12/2026) étaient celles des signaux déjà archivés dans les deux sources sélectionnées. Elles ne représentaient pas la couverture des cours : les sources principales vont du 19/11/2015 au 27/11/2026 ; le snapshot prospectif séparé va du 08/05 au 04/12/2026. L'expandeur **Calendrier et couverture des données** montre les périodes réellement présentes et la séance J précédant chaque cible sélectionnée.
+
+Dans la vue de comparaison, choisir **Une séance**, **Plusieurs séances**, ou **Plage de dates** pour des bornes inclusives. Les listes sont alimentées exclusivement par les archives sélectionnées, à partir du 01/01/2026. **Rechercher une date non archivée** permet de saisir une autre date précise. Le calendrier NYSE exclut les jours fermés et détermine J, y compris après un week-end ou un jour férié. Une cible sans signal affiche **Aucun signal archivé**, tandis qu'un signal dont le résultat manque reste **En attente**. L'interface ne crée aucun rejeu.
+
+Pour préparer trois séances historiques depuis la racine `Bourse` :
+
+```powershell
+python -B -m QuantPilot_Risk_AI.risk_ai.batch_replay --targets 2026-11-12 2026-11-19 2026-11-23
+```
+
+Pour une plage inclusive de cibles, utiliser à la place :
+
+```powershell
+python -B -m QuantPilot_Risk_AI.risk_ai.batch_replay --start 2026-11-18 --end 2026-11-23
+```
+
+La commande utilise les cours processed principaux par défaut et les modèles de l'expérience de l'étape 5. `--prices`, `--market` et `--models-dir` permettent de choisir explicitement d'autres fichiers existants ; aucun téléchargement ni entraînement n'est effectué. Les indicateurs causaux sont calculés une fois par source et chaque prévision reçoit uniquement les 22 indicateurs de sa séance J. Les tests vérifient l'identité avec des calculs séparés tronqués à chaque J, ainsi que l'invariance aux modifications après J. `latest` est choisi seulement si ses dates d'entraînement, cibles comprises, sont antérieures à J+1 et au plus égales à J. Sinon, `evaluation` est utilisé s'il respecte ces conditions ; à défaut, la cible est refusée avec son motif. Le rapport détaille aussi les historiques incomplets et les données manquantes.
+
+Les nouvelles sorties restent séparées dans `reports/historical_replays/` : `signals.sqlite3`, `signals.csv` et `signals.report.json`. Une relance identique conserve les identifiants et horodatages originaux, sans doublon ; un contenu incompatible provoque un conflit. Les résultats sont associés avec le q archivé seulement après la clôture cible et lorsque ses cours sont disponibles. Ces signaux sont des **rejeux historiques**, jamais des émissions prospectives ; les cours ajustés actuels ne reconstituent pas nécessairement les données telles qu'elles étaient publiées à l'époque.
+
+Pour la démo multi-séances, sélectionner **Archives → Rejeux historiques par lot**, puis les cibles **12/11/2026**, **19/11/2026** et **23/11/2026**. Leurs séances J sont respectivement les **11/11**, **18/11** et **20/11**. La première utilise le modèle d'évaluation ; les deux autres le modèle final. Les statistiques restent séparées par empreinte de modèle et par type de signal. Avec une plage, les séances sans archive sont signalées sans entrer dans le dénominateur des performances.
+
+### Historique 2026 complet selon les sources locales disponibles
+
+Depuis `Bourse`, vérifier la couverture seule, puis préparer l'archive annuelle :
+
+```powershell
+python -B -m QuantPilot_Risk_AI.risk_ai.batch_replay --year 2026 --include-recent --assess-only
+python -B -m QuantPilot_Risk_AI.risk_ai.batch_replay --year 2026 --include-recent
+```
+
+`--year` utilise une nouvelle archive `reports/historical_replays/2026/signals.sqlite3`, sans modifier les archives précédentes. Les exports et preuves sont `signals.csv`, `signals.coverage.csv` (une ligne par séance NYSE avec J, modèle, source, effectif et motif éventuel), et `signals.report.json` (résumé et empreintes des sources). Le mode annuel consigne les dates indisponibles sans en faire des signaux et réussit si des séances sont archivées sans erreur d'exécution. Les modes `--targets` et `--start/--end` continuent de signaler un refus avec un code non nul.
+
+`--include-recent` réutilise les snapshots déjà présents dans `reports/step6_final/prospective/snapshot_*`. Il ne télécharge rien et ne fusionne pas des historiques dont les bases d'ajustement peuvent différer. Pour chaque cible, il choisit une source indépendante avec les indicateurs complets à J et, en priorité, les cours cibles disponibles. Les sources principales restent prioritaires lorsque les couvertures sont identiques.
+
+Au contrôle du 07/12/2026, les 251 séances NYSE de 2026 se répartissent ainsi :
+
+- **234 séances admissibles**, du **02/01 au 07/12**, avec 100 actions par séance. Le 01/01 est fermé ; pour la cible du 02/01, J est le 31/12/2025.
+- **233 séances avec résultats**, jusqu'au **04/12**, soit 23 300 résultats. La cible du **07/12** conserve 100 signaux en attente : ses cours ne sont pas dans les snapshots locaux, même après sa clôture.
+- **219 séances** utilisent le modèle d'évaluation (dernière cible d'entraînement : 14/11/2025) ; **15 séances**, à partir du 16/11/2026, utilisent le modèle final (dernière cible d'entraînement : 13/11/2026).
+- Les sources principales couvrent **228 cibles** jusqu'au 27/11 ; le snapshot du 04/12 étend la couverture aux **30/11, 01/12, 02/12, 03/12, 04/12 et 07/12**.
+- Les **17 cibles indisponibles** sont les 08–11, 14–18, 21–24 et 28–31 décembre. Pour le 08/12, les cours et indices de J=07/12 manquent ; pour les suivantes, J n'est pas encore clôturée au moment du contrôle. Chaque motif figure dans le rapport. Les jours fermés ne sont pas comptés comme des données manquantes.
+
+Dans Streamlit, cliquer **Charger l’historique 2026** (réinitialise les anciens filtres de la session), ou choisir **Historique 2026** dans **Archives**, puis :
+
+1. **Une séance** → sélectionner par exemple **02/01/2026**.
+2. **Plusieurs séances** → choisir les dates souhaitées ; laisser la liste vide affiche toutes les dates archivées sélectionnées.
+3. **Plage de dates** → saisir par exemple **01/01/2026–31/01/2026** ; seuls les jours NYSE entrent dans la comparaison.
+4. Pour un refus explicite, **Une séance → Rechercher une date non archivée → 08/12/2026** ; pour une attente, choisir **07/12/2026**.
+
+Les synthèses distinguent toujours les modèles d'évaluation/final et les types historique/prospectif. Cette archive reste une reconstruction rétrospective sur cours ajustés actuels, pas une confirmation prospective indépendante. L'automatisation quotidienne, le compte à rebours et le déploiement cloud ne sont pas implémentés dans ce chantier.
+
+## Accueil récent et rejeu explicite
+
+Depuis la racine `Bourse`, ouvrir l'accueil récent avec un profil dont les chemins sont relatifs au fichier de configuration :
+
+```powershell
+python QuantPilot_Risk_AI/reports/step6_final/launch_app.py --serve --profile QuantPilot_Risk_AI/config/runtime_recent.json --port 8520
+```
+
+Ouvrir `http://localhost:8520`. **Prochaine séance → Affichage de l'accueil → Données récentes** est la sélection par défaut, même lorsque le serveur a été démarré avec l'ancien profil de démonstration. Le mode **Rejeu historique** charge les données et l'archive de novembre uniquement lorsqu'il est sélectionné. Les anciennes vues de comparaison, fiches et exports restent disponibles.
+
+L'accueil récent lit les sources locales et les snapshots prospectifs déjà présents, retient la dernière séance clôturée avec des cours, puis consulte les prévisions prospectives archivées. Il ne télécharge rien, ne calcule aucune nouvelle prévision et ne modifie pas les archives. La **date des cours**, la **date J des données du signal** et la **cible J+1 du signal archivé** sont affichées séparément. Une prévision ancienne n'est jamais présentée comme celle de la prochaine séance si elle ne la concerne pas.
+
+Au contrôle avec les fichiers locaux disponibles : cours du **04/12/2026**, bandeau comparé au **03/12**, prévision archivée de J=04/12 pour le **07/12**. Les cours du 07/12 ne sont pas présents localement ; l'accueil indique **Cours de clôture en attente**, puis **Prévision pas encore publiée** pour le **08/12**. Il conserve la dernière prévision avec sa vraie date cible.
+
+Le bandeau calcule exactement `100 × (clôture ajustée récente / clôture ajustée de la séance NYSE précédente − 1)`. Pour un lundi 07/12, la référence est le vendredi 04/12. Si une des clôtures manque, la variation est **Indisponible**, sans reprendre une séance plus ancienne. Le compteur **Actions en hausse** utilise les mêmes variations et son dénominateur compte seulement les comparaisons disponibles. Quand la date des cours diffère de J, le tableau distingue la clôture récente de la clôture utilisée à J ; la fiche reste limitée aux données de son signal.
+
+Le message bleu de profil et l'empreinte en en-tête sont supprimés. Le statut **Rejeu historique** est une mention discrète près des dates. Le SHA-256 reste dans **Traçabilité** et dans les exports ; **Exactitude au test** est rangée dans **Performance historique**, avec sa limite exploratoire. L'automatisation et le compte à rebours restent hors de cette retouche.
+
+La vue **Rejeu hors échantillon** de l'expérience de l'étape 5 utilise son dataset et ses prix historiques figés, même avec le profil récent. Les prévisions, fiches et exports de la période antérieure au snapshot récent restent donc consultables avec leurs cours et résultats.
+

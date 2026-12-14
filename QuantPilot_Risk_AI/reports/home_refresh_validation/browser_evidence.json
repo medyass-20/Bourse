@@ -1,0 +1,128 @@
+{
+  "browser": "Headless Chrome",
+  "url": "http://localhost:8520",
+  "recent_metrics": [
+    {
+      "label": "Actions en hausse",
+      "value": "49 / 100"
+    },
+    {
+      "label": "Amplitude élevée",
+      "value": "41 / 100"
+    },
+    {
+      "label": "Date des cours",
+      "value": "04/12/2026"
+    },
+    {
+      "label": "Données utilisées (J)",
+      "value": "04/12/2026"
+    },
+    {
+      "label": "Séance cible (J+1)",
+      "value": "07/12/2026"
+    },
+    {
+      "label": "Données utilisées (J)",
+      "value": "04/12/2026"
+    },
+    {
+      "label": "Séance cible (J+1)",
+      "value": "07/12/2026"
+    },
+    {
+      "label": "Classe prédite",
+      "value": "Amplitude normale"
+    },
+    {
+      "label": "Score « Amplitude élevée »",
+      "value": "16.6 %"
+    },
+    {
+      "label": "Clôture ajustée utilisée",
+      "value": "$345.87"
+    },
+    {
+      "label": "Seuil d’amplitude q",
+      "value": "2.3962 %"
+    },
+    {
+      "label": "Seuil de décision du score",
+      "value": "50.0 %"
+    },
+    {
+      "label": "",
+      "value": ""
+    }
+  ],
+  "historical_metrics": [
+    {
+      "label": "Actions en hausse",
+      "value": "27 / 100"
+    },
+    {
+      "label": "Amplitude élevée",
+      "value": "99 / 100"
+    },
+    {
+      "label": "Date des cours",
+      "value": "20/11/2026"
+    },
+    {
+      "label": "Données utilisées (J)",
+      "value": "20/11/2026"
+    },
+    {
+      "label": "Séance cible (J+1)",
+      "value": "23/11/2026"
+    },
+    {
+      "label": "Données utilisées (J)",
+      "value": "20/11/2026"
+    },
+    {
+      "label": "Séance cible (J+1)",
+      "value": "23/11/2026"
+    },
+    {
+      "label": "Classe prédite",
+      "value": "Amplitude élevée"
+    },
+    {
+      "label": "Score « Amplitude élevée »",
+      "value": "84.5 %"
+    },
+    {
+      "label": "Clôture ajustée utilisée",
+      "value": "$342.56"
+    },
+    {
+      "label": "Seuil d’amplitude q",
+      "value": "2.3962 %"
+    },
+    {
+      "label": "Seuil de décision du score",
+      "value": "50.0 %"
+    },
+    {
+      "label": "",
+      "value": ""
+    }
+  ],
+  "ticker_examples": [
+    "AAPL $345.87 (-0.28 %)",
+    "ABBV $289.55 (+1.38 %)",
+    "ABT $103.81 (+1.66 %)",
+    "ACN $256.63 (+2.78 %)",
+    "ADBE $218.60 (+0.36 %)",
+    "ADI $350.09 (-4.32 %)",
+    "ADP $320.06 (+1.54 %)",
+    "AMAT $321.60 (-6.53 %)"
+  ],
+  "switch_back_to_recent": true,
+  "header_notice_and_sha_absent": true,
+  "screenshots": [
+    "accueil_recent.png",
+    "accueil_rejeu.png"
+  ]
+}

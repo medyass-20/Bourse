@@ -1,0 +1,29 @@
+{
+  "checked_at_utc": "2026-12-14T00:50:49.229884+00:00",
+  "latest_completed_nyse": "2026-12-11",
+  "target": "2026-12-14",
+  "target_open_utc": "2026-12-14T14:30:00+00:00",
+  "target_close_utc": "2026-12-14T21:00:00+00:00",
+  "following_target": "2026-12-15",
+  "following_open_utc": "2026-12-15T14:30:00+00:00",
+  "approved_model": "C:\\Users\\medwa\\AppData\\Local\\Temp\\qpai-refresh-c21e9d14\\QuantPilot_Risk_AI\\experiments\\step5_preparation\\runs\\b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a\\models\\latest.joblib",
+  "probe": {
+    "tickers": [
+      "AAPL"
+    ],
+    "start": "2026-05-15",
+    "end_exclusive": "2026-12-12",
+    "rows": 146,
+    "latest_quote": "2026-12-11"
+  },
+  "prices": {
+    "rows": 14600,
+    "latest_quote": "2026-12-11",
+    "tickers_on_latest_closed_session": 100,
+    "missing_tickers": []
+  },
+  "market": {
+    "rows": 149,
+    "latest_complete": "2026-12-11"
+  }
+}

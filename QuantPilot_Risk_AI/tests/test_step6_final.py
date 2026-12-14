@@ -47,23 +47,27 @@ class FinalAcceptanceTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
+            shutil.copyfile(profile["archive"], tmp / "signals.sqlite3")
             profile["archive"] = str(tmp / "signals.sqlite3")
             config = tmp / "runtime.json"
             config.write_text(json.dumps(profile), encoding="utf-8")
             with patch.dict(os.environ, {"QUANTPILOT_RUNTIME_CONFIG": str(config)}), patch("streamlit.download_button", side_effect=capture):
-                app = AppTest.from_file(str(PROJECT_DIR / "app.py"), default_timeout=40).run()
+                app = AppTest.from_file(str(PROJECT_DIR / "app.py"), default_timeout=40)
+                app.session_state["home_mode"] = "Rejeu historique"
+                app.run()
                 self.assertFalse(app.exception)
                 self.assertFalse(app.error)
-                self.assertTrue(any(expected in caption.value for caption in app.caption))
+                self.assertFalse(any(expected in caption.value for caption in app.caption))
+                self.assertTrue(any(expected in item.value for item in app.markdown))
                 self.assertEqual(set(captures[-1].model_sha256), {expected})
                 self.assertEqual(set(captures[-1].signal_kind), {"historical_replay"})
                 app.selectbox(key="current_action").set_value("MSFT").run()
                 self.assertTrue(any(expected in item.value for item in app.markdown))
                 self.assertFalse(app.exception)
-                app.sidebar.radio[0].set_value("Signaux archivés").run()
+                app.selectbox(key="dashboard_view").set_value("Signaux archivés").run()
                 self.assertFalse(app.error)
                 self.assertEqual(set(captures[-1].model_sha256), {expected})
-                app.sidebar.radio[0].set_value("Rejeu hors échantillon").run()
+                app.selectbox(key="dashboard_view").set_value("Rejeu hors échantillon").run()
                 next(box for box in app.selectbox if box.label == "Rapport").set_value(Path(profile["reports"]) / "test_predictions.csv.gz").run()
                 next(button for button in app.button if button.label == "Rejouer cette séance").click().run()
                 self.assertFalse(app.exception)

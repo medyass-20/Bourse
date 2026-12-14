@@ -1,0 +1,8 @@
+{
+  "dataset": "prospective/snapshot_2026-12-11/risk_dataset.parquet",
+  "prices": "prospective/snapshot_2026-12-11/prices.parquet",
+  "models": "../../QuantPilot_Risk_AI/experiments/step5_preparation/runs/b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a/models",
+  "reports": "../../QuantPilot_Risk_AI/experiments/step5_preparation/runs/b3eeed97e6e7caac61a3592d2433ebada1ee5d36fbea342c967b8ec8d375f18a",
+  "archive": "prospective/signals.sqlite3",
+  "notice": "Suivi prospectif réel — nouveau modèle de l'étape 5. Résultats publiés après clôture et disponibilité des cours."
+}
