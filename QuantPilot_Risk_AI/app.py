@@ -490,6 +490,9 @@ def show_comparisons(daily_archive):
         if date_mode == "Une séance":
             observed_dates = rows.loc[rows.comparison_status.ne("En attente"), "target_date"]
             default = observed_dates.max() if len(observed_dates) and not has_daily_signals else rows.target_date.max()
+            previous_date = st.session_state.get("comparison_date")
+            if previous_date in archived_dates:
+                default = previous_date
             selected = st.selectbox("Séance cible (J+1)", options, index=options.index(default),
                 format_func=lambda value: pd.Timestamp(value).strftime("%d/%m/%Y"), key="comparison_date")
             if st.checkbox("Rechercher une date non archivée", key="comparison_search"):

@@ -206,7 +206,26 @@ class ComparisonViewTests(unittest.TestCase):
                 self.assertAlmostEqual(row.observed_amplitude, 2.90, places=2)
                 self.assertEqual(len(captures[-1]), 100)
                 self.assertEqual(captures[-1].set_index("ticker").loc["MSFT", "archive_source"], "Historique 2026")
-            self.assertEqual(before, archive.read_bytes())
+                self.assertEqual(before, archive.read_bytes())
+
+                # A new target changes the selectbox identity during the archive refresh.
+                with closing(sqlite3.connect(archive)) as db, db:
+                    signal = json.loads(db.execute("SELECT payload FROM signals WHERE signal_id = ?", ("FEB",))
+                                        .fetchone()[0])
+                    published = "2027-02-26T22:30:00Z"
+                    signal.update(date="2027-02-26", signal_date="2027-02-26", target_date="2027-03-01",
+                                  ticker="MAR", generated_at_utc=published)
+                    db.execute("INSERT INTO signals VALUES (?, ?, ?)", ("MAR", json.dumps(signal), published))
+
+                before = archive.read_bytes()
+                # AppTest does not drive the browser's timed fragment. Exercise the full rerun.
+                del app.session_state["daily_archive_signature"]
+                app.run()
+                self.assert_clean(app)
+                self.assertIn("01/03/2027", app.selectbox(key="comparison_date").options)
+                self.assertEqual(app.selectbox(key="comparison_date").value, pd.Timestamp("2026-12-04"))
+                pd.testing.assert_frame_equal(table, app.dataframe[0].value)
+                self.assertEqual(before, archive.read_bytes())
 
     def test_real_archives_correct_incorrect_pending_and_separate_statistics(self):
         with self.app_context() as app:
