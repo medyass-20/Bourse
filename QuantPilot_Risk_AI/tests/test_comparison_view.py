@@ -1,6 +1,7 @@
 """Read-only comparison of original archived forecasts and their recorded outcomes."""
 from contextlib import ExitStack, closing, contextmanager
 import hashlib
+import io
 import json
 from pathlib import Path
 import sqlite3
@@ -13,7 +14,7 @@ import pandas as pd
 from risk_ai.config import PROJECT_DIR, REPORTS_DIR
 from risk_ai.presentation import read_archive
 from risk_ai.comparison import (comparison_confusion, comparison_rows, comparison_summary,
-                               filter_comparisons)
+                               filter_comparisons, merge_comparison_archives)
 
 
 def sample_signals():
@@ -64,6 +65,14 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual(summary["pending"], pending)
             self.assertEqual(comparison_confusion(subset).to_numpy().tolist(), [[0, 0], [0, 0]])
 
+    def test_duplicate_prefers_observed_copy_and_its_archive_source(self):
+        observed = sample_signals().iloc[:1].assign(archive_source="Suivi quotidien")
+        pending = observed.assign(result_status="pending", archive_source="Copie historique")
+        combined = merge_comparison_archives([pending, observed])
+        self.assertEqual(combined.signal_id.tolist(), ["a"])
+        self.assertEqual(combined.comparison_status.tolist(), ["Correcte"])
+        self.assertEqual(combined.archive_source.tolist(), ["Suivi quotidien"])
+
     def test_archive_left_join_uses_signal_id_and_preserves_pending_read_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "archive.sqlite3"
@@ -92,7 +101,7 @@ class ComparisonTests(unittest.TestCase):
                     "Historical and prospective demo archives required")
 class ComparisonViewTests(unittest.TestCase):
     @contextmanager
-    def app_context(self):
+    def app_context(self, daily_archive=None):
         from streamlit.testing.v1 import AppTest
         protected = list(PROJECT_DIR.rglob("*.sqlite3"))
         before = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in protected}
@@ -100,7 +109,8 @@ class ComparisonViewTests(unittest.TestCase):
             # The comparison screen must run even with no dataset or model installed.
             profile = Path(tmp) / "runtime.json"
             profile.write_text(json.dumps({"dataset": "absent.parquet", "prices": "absent_prices.parquet",
-                                           "models": "absent_models", "archive": "absent.sqlite3"}), encoding="utf-8")
+                                           "models": "absent_models", "archive": str(daily_archive or "absent.sqlite3"),
+                                           "daily_followup": daily_archive is not None}), encoding="utf-8")
             import os
             stack.enter_context(patch.dict(os.environ, {"QUANTPILOT_RUNTIME_CONFIG": str(profile)}))
             # An in-memory copy without outcomes keeps the pending scenario deterministic
@@ -124,8 +134,9 @@ class ComparisonViewTests(unittest.TestCase):
             app = AppTest.from_file(str(PROJECT_DIR / "app.py"), default_timeout=30)
             app.session_state["dashboard_view"] = "Prévisions vs résultats observés"
             # Keep existing demo regressions independent of the new default year archive.
-            app.session_state["comparison_sources"] = ["Démo historique — nouveau modèle", "Suivi prospectif — nouveau modèle"]
-            app.session_state["comparison_date_mode"] = "Plusieurs séances"
+            if daily_archive is None:
+                app.session_state["comparison_sources"] = ["Démo historique — nouveau modèle", "Suivi prospectif — nouveau modèle"]
+                app.session_state["comparison_date_mode"] = "Plusieurs séances"
             yield app.run()
         self.assertEqual(before, {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in protected})
 
@@ -135,6 +146,67 @@ class ComparisonViewTests(unittest.TestCase):
 
     def metric(self, app, label):
         return next(m.value for m in app.metric if m.label == label)
+
+    def test_daily_and_historical_archives_share_day_month_year_filters_and_csv(self):
+        import streamlit as st
+
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "daily_signals.sqlite3"
+            with closing(sqlite3.connect(archive)) as db, db:
+                db.executescript("CREATE TABLE signals(signal_id TEXT PRIMARY KEY, payload TEXT, archived_at_utc TEXT);"
+                                 "CREATE TABLE outcomes(signal_id TEXT PRIMARY KEY, payload TEXT);")
+                for ticker, day, target, published in [
+                    ("JAN", "2026-12-31", "2027-01-04", "2026-12-31T22:30:00Z"),
+                    ("FEB", "2027-01-29", "2027-02-01", "2027-01-29T22:30:00Z"),
+                ]:
+                    signal = {"date": day, "signal_date": day, "target_date": target, "ticker": ticker,
+                              "predicted_class": 1, "high_amplitude_score": .8, "amplitude_threshold_q": 2.,
+                              "signal_kind": "prospective", "model_name": "test", "model_version": "2027",
+                              "model_sha256": "a" * 64, "generated_at_utc": published}
+                    db.execute("INSERT INTO signals VALUES (?, ?, ?)", (ticker, json.dumps(signal), published))
+                db.execute("INSERT INTO outcomes VALUES (?, ?)",
+                           ("JAN", json.dumps({"observed_class": 1, "observed_amplitude": 2.5})))
+            before = archive.read_bytes()
+            with self.app_context(archive) as app:
+                self.assert_clean(app)
+                self.assertEqual(app.multiselect(key="comparison_sources").value, ["Historique 2026", "Suivi quotidien"])
+                self.assertEqual(set(app.dataframe[0].value.target_date.dt.year), {2026, 2027})
+
+                app.radio(key="comparison_date_mode").set_value("Par année").run()
+                self.assertEqual(app.selectbox(key="comparison_target_year").options, ["2027", "2026"])
+                app.selectbox(key="comparison_target_year").set_value(2026).run()
+                self.assertEqual(set(app.dataframe[0].value.target_date.dt.year), {2026})
+                app.selectbox(key="comparison_target_year").set_value(2027).run()
+                table = app.dataframe[0].value.set_index("ticker")
+                self.assertEqual(set(table.index), {"JAN", "FEB"})
+                self.assertEqual(table.loc["JAN", "comparison_status"], "Correcte")
+                self.assertEqual(table.loc["FEB", "comparison_status"], "En attente")
+                self.assertTrue(table.archive_source.eq("Suivi quotidien").all())
+
+                app.radio(key="comparison_date_mode").set_value("Par mois").run()
+                app.selectbox(key="comparison_month").set_value(pd.Period("2027-01")).run()
+                self.assertEqual(app.dataframe[0].value.ticker.tolist(), ["JAN"])
+
+                app.radio(key="comparison_date_mode").set_value("Une séance").run()
+                captures = []
+                download = st.download_button
+
+                def capture(label, data, *args, **kwargs):
+                    captures.append(pd.read_csv(io.BytesIO(data)))
+                    return download(label, data, *args, **kwargs)
+
+                with patch.object(st, "download_button", side_effect=capture):
+                    app.selectbox(key="comparison_date").set_value(pd.Timestamp("2026-12-04")).run()
+                self.assert_clean(app)
+                table = app.dataframe[0].value
+                self.assertEqual(len(table), 100)
+                self.assertTrue(table.archive_source.eq("Historique 2026").all())
+                row = table.set_index("ticker").loc["MSFT"]
+                self.assertEqual(row.comparison_status, "Incorrecte")
+                self.assertAlmostEqual(row.observed_amplitude, 2.90, places=2)
+                self.assertEqual(len(captures[-1]), 100)
+                self.assertEqual(captures[-1].set_index("ticker").loc["MSFT", "archive_source"], "Historique 2026")
+            self.assertEqual(before, archive.read_bytes())
 
     def test_real_archives_correct_incorrect_pending_and_separate_statistics(self):
         with self.app_context() as app:

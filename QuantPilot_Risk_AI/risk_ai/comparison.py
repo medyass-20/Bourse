@@ -34,6 +34,14 @@ def comparison_rows(signals):
     return out.sort_values(["target_date", "ticker", "signal_id"], ascending=[False, True, True])
 
 
+def merge_comparison_archives(frames):
+    """Keep one row per immutable signal, preferring the copy with an observed result."""
+    rows = comparison_rows(pd.concat(frames, ignore_index=True))
+    return (rows.sort_values("comparison_status", key=lambda status: status.eq("En attente"), kind="stable")
+            .drop_duplicates("signal_id")
+            .sort_values(["target_date", "ticker", "signal_id"], ascending=[False, True, True]))
+
+
 def filter_comparisons(rows, target_dates=(), tickers=(), kinds=(), models=()):
     mask = pd.Series(True, index=rows.index)
     for column, selected in [("target_date", target_dates), ("ticker", tickers),

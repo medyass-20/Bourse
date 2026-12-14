@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from risk_ai.config import DATASET_PATH, FEATURES, MODELS_DIR, PRICES_PATH, REPORTS_DIR
+from risk_ai.config import BOURSE_ROOT, DATASET_PATH, FEATURES, MODELS_DIR, PRICES_PATH, REPORTS_DIR
 from risk_ai.config import REPORTS_DIR as LEGACY_REPORTS_DIR
 from risk_ai.config import PRICES_PATH as SOURCE_PRICES_PATH, MARKET_PATH as SOURCE_MARKET_PATH
 from risk_ai.inference import load_bundle
@@ -14,8 +14,8 @@ from risk_ai import signals as signal_store
 from risk_ai.backtest import replay_archived_predictions
 from risk_ai.presentation import (RISK_LABELS, SIGNAL_KINDS, action_history, filter_signals,
                                   legacy_replay_signals, read_archive, signal_table)
-from risk_ai.comparison import (comparison_rows, filter_comparisons, comparison_summary,
-                                comparison_confusion, source_date_coverage)
+from risk_ai.comparison import (filter_comparisons, comparison_summary, comparison_confusion,
+                                merge_comparison_archives, source_date_coverage)
 from risk_ai.batch_replay import DEFAULT_ARCHIVE as BATCH_ARCHIVE, signal_session, target_sessions, year_archive, default_models_dir
 from risk_ai.runtime import load_runtime
 from risk_ai.home import home_context, market_snapshot
@@ -397,24 +397,34 @@ def show_comparison_charts(shown):
         scores.plotly_chart(score, width="stretch", theme=None, key=f"comparison_score_{kind}_{version}")
 
 
-def show_comparisons():
+def comparison_daily_archive():
+    if runtime["daily_followup"] and runtime["archive"] is not None:
+        return runtime["archive"]
+    return BOURSE_ROOT / "reports/qpai-local-followup/cycle/daily_signals.sqlite3"
+
+
+def show_comparisons(daily_archive):
     st.title("Prévisions vs résultats observés")
-    profile_label = "Suivi quotidien" if runtime["daily_followup"] else "Archive du profil"
+    history_root = year_archive(2026).parent.parent
+    historical = {f"Historique {path.parent.name}": path
+                  for path in sorted(history_root.glob("[0-9][0-9][0-9][0-9]/signals.sqlite3"))
+                  if int(path.parent.name) >= 2026}
     candidates = {
-        "Historique 2026": year_archive(2026),
+        **historical,
+        "Suivi quotidien": daily_archive,
         "Démo historique — nouveau modèle": LEGACY_REPORTS_DIR / "step6_final/demo/signals.sqlite3",
         "Suivi prospectif — nouveau modèle": LEGACY_REPORTS_DIR / "step6_final/prospective/signals.sqlite3",
         "Rejeux historiques par lot": BATCH_ARCHIVE,
-        profile_label: runtime["archive"] or signal_store.DEFAULT_ARCHIVE_PATH,
+        "Archive du profil": runtime["archive"] or signal_store.DEFAULT_ARCHIVE_PATH,
         "Exemple historique AAPL / MSFT": LEGACY_REPORTS_DIR / "step2_example/signals.sqlite3",
     }
     paths, seen = {}, set()
     for label, path in candidates.items():
         resolved = path.resolve()
-        if path.is_file() and resolved not in seen:
+        if (path.is_file() or label == "Suivi quotidien") and resolved not in seen:
             paths[label] = path
             seen.add(resolved)
-    if not paths:
+    if not any(path.is_file() for path in paths.values()):
         st.info("Aucune archive disponible. Aucun signal ne sera créé depuis cette vue.")
         return
     if "Historique 2026" in paths:
@@ -423,15 +433,15 @@ def show_comparisons():
             st.session_state["comparison_date_mode"] = "Une séance"
             st.session_state["comparison_search"] = False
             for key in ["comparison_date", "comparison_dates", "comparison_range", "comparison_search_date",
-                        "comparison_tickers", "comparison_kinds", "comparison_models"]:
+                        "comparison_month", "comparison_target_year", "comparison_tickers",
+                        "comparison_kinds", "comparison_models"]:
                 st.session_state.pop(key, None)
 
         st.button("Charger l’historique 2026", on_click=use_year_history, key="comparison_year", type="primary")
-    defaults = ([name for name in ["Historique 2026", "Suivi prospectif — nouveau modèle"] if name in paths]
-                if "Historique 2026" in paths else
-                [name for name in paths if name.startswith(("Démo historique", "Suivi prospectif"))])
-    if runtime["daily_followup"] and profile_label in paths:
-        defaults = [profile_label]
+    defaults = [*historical, "Suivi quotidien"]
+    if not historical and not daily_archive.is_file():
+        legacy = [name for name in paths if name.startswith(("Démo historique", "Suivi prospectif"))]
+        defaults.extend(legacy or [next(name for name, path in paths.items() if path.is_file())])
     sources = st.multiselect("Archives", list(paths), default=defaults or list(paths)[:1],
                              placeholder="Sélectionner les archives", key="comparison_sources")
     if not sources:
@@ -439,6 +449,8 @@ def show_comparisons():
         return
     frames, unavailable_reasons = [], {}
     for name in sources:
+        if name == "Suivi quotidien" and not paths[name].is_file():
+            continue
         try:
             archived = read_archive(paths[name])
         except (OSError, ValueError, sqlite3.Error) as exc:
@@ -457,8 +469,7 @@ def show_comparisons():
     if not frames:
         st.info("Aucun signal archivé dans les archives sélectionnées.")
         return
-    # Copies of an archive must not count the same immutable signal twice.
-    rows = comparison_rows(pd.concat(frames, ignore_index=True).drop_duplicates("signal_id"))
+    rows = merge_comparison_archives(frames)
     first = pd.Timestamp("2026-01-01")
     rows = rows.loc[rows.target_date.ge(first)]
     if rows.empty:
@@ -467,15 +478,18 @@ def show_comparisons():
     st.caption(f"{rows.target_date.nunique()} séances cibles archivées à partir du 01/01/2026")
     coverage = source_date_coverage([SOURCE_PRICES_PATH, SOURCE_MARKET_PATH, PRICES_PATH,
         *sorted((LEGACY_REPORTS_DIR / "step6_final/prospective").glob("snapshot_*/prices.parquet"))])
-    date_mode = st.radio("Choix des séances cibles", ["Une séance", "Plusieurs séances", "Plage de dates"],
-                         horizontal=True, key="comparison_date_mode")
+    has_daily_signals = rows.archive_source.eq("Suivi quotidien").any()
+    mixed = has_daily_signals and rows.archive_source.nunique() > 1
+    date_mode = st.radio("Choix des séances cibles",
+                         ["Une séance", "Plusieurs séances", "Plage de dates", "Par mois", "Par année"],
+                         index=int(mixed), horizontal=True, key="comparison_date_mode")
     calendar_rows = []
     try:
-        archived_dates = set(rows.target_date)
+        archived_dates = rows.groupby("target_date").signal_date.first().to_dict()
         options = sorted(archived_dates, reverse=True)
         if date_mode == "Une séance":
             observed_dates = rows.loc[rows.comparison_status.ne("En attente"), "target_date"]
-            default = observed_dates.max() if len(observed_dates) and "Suivi quotidien" not in sources else rows.target_date.max()
+            default = observed_dates.max() if len(observed_dates) and not has_daily_signals else rows.target_date.max()
             selected = st.selectbox("Séance cible (J+1)", options, index=options.index(default),
                 format_func=lambda value: pd.Timestamp(value).strftime("%d/%m/%Y"), key="comparison_date")
             if st.checkbox("Rechercher une date non archivée", key="comparison_search"):
@@ -487,6 +501,15 @@ def show_comparisons():
                 format_func=lambda value: pd.Timestamp(value).strftime("%d/%m/%Y"),
                 placeholder="Toutes les séances archivées", key="comparison_dates")
             selected_dates = target_dates or sorted(rows.target_date.unique())
+        elif date_mode == "Par mois":
+            months = sorted({target.to_period("M") for target in options}, reverse=True)
+            month = st.selectbox("Mois cible", months, format_func=lambda value: value.strftime("%m/%Y"),
+                                 key="comparison_month")
+            target_dates = selected_dates = [target for target in options if target.to_period("M") == month]
+        elif date_mode == "Par année":
+            year = st.selectbox("Année cible", sorted({target.year for target in options}, reverse=True),
+                                key="comparison_target_year")
+            target_dates = selected_dates = [target for target in options if target.year == year]
         else:
             interval = st.date_input("Plage de séances cibles (bornes incluses)",
                 value=(rows.target_date.min().date(), rows.target_date.max().date()),
@@ -498,6 +521,10 @@ def show_comparisons():
             if not selected_dates:
                 st.info("Cette plage ne contient aucune séance NYSE.")
         for target in selected_dates:
+            if target in archived_dates:
+                calendar_rows.append({"Séance cible (J+1)": target, "Données utilisées (J)": archived_dates[target],
+                                      "Archive": "Signal présent"})
+                continue
             try:
                 day, _ = signal_session(target)
             except ValueError:
@@ -506,12 +533,10 @@ def show_comparisons():
                 st.info(f"{target:%d/%m/%Y} — Marché fermé au NYSE ; aucune séance cible ni signal archivé.")
                 continue
             calendar_rows.append({"Séance cible (J+1)": target, "Données utilisées (J)": day,
-                                  "Archive": "Signal présent" if target in archived_dates else "Aucun signal archivé"})
-            if target not in archived_dates:
-                explanation = (f"Rejeu indisponible : {unavailable_reasons[target]}" if target in unavailable_reasons else
-                               "Préparer le rejeu par la commande dédiée, puis sélectionner son archive.")
-                st.info(f"{target:%d/%m/%Y} — Aucun signal archivé (données à J : {day:%d/%m/%Y}). "
-                        + explanation)
+                                  "Archive": "Aucun signal archivé"})
+            explanation = (f"Rejeu indisponible : {unavailable_reasons[target]}" if target in unavailable_reasons else
+                           "Préparer le rejeu par la commande dédiée, puis sélectionner son archive.")
+            st.info(f"{target:%d/%m/%Y} — Aucun signal archivé (données à J : {day:%d/%m/%Y}). " + explanation)
     except (ValueError, ImportError) as exc:
         st.error(f"Calendrier NYSE indisponible : {exc}")
         return
@@ -542,22 +567,23 @@ def show_comparisons():
         st.info("Aucun signal ne correspond aux filtres.")
     table = shown[["ticker", "signal_date", "target_date", "signal_status", "predicted_label",
         "high_amplitude_score_pct", "amplitude_threshold_q", "observed_amplitude", "observed_label",
-        "comparison_status"]]
+        "comparison_status", "archive_source"]]
     st.download_button("Exporter le tableau CSV", table.to_csv(index=False).encode("utf-8"),
                        "quantamplitude_comparaison.csv", "text/csv", type="primary", on_click="ignore")
     st.dataframe(table, hide_index=True, width="stretch", column_order=[
         "ticker", "signal_date", "target_date", "predicted_label", "observed_label", "observed_amplitude",
-        "comparison_status", "high_amplitude_score_pct", "amplitude_threshold_q", "signal_status"],
+        "comparison_status", "archive_source", "high_amplitude_score_pct", "amplitude_threshold_q", "signal_status"],
         column_config={
             "ticker": st.column_config.TextColumn("Action", pinned=True),
             "signal_date": st.column_config.DateColumn("Date J", format="DD/MM/YYYY"),
             "target_date": st.column_config.DateColumn("Cible J+1", format="DD/MM/YYYY"),
             "signal_status": st.column_config.TextColumn("Type de signal"),
+            "archive_source": st.column_config.TextColumn("Archive source"),
             "predicted_label": st.column_config.TextColumn("Classe prédite"),
             "high_amplitude_score_pct": st.column_config.NumberColumn("Score élevé", format="%.1f %%",
                                                                       help="Score non calibré de la classe élevée."),
             "amplitude_threshold_q": st.column_config.NumberColumn("Seuil d’amplitude q", format="%.4f %%"),
-            "observed_amplitude": st.column_config.NumberColumn("Amplitude réelle", format="%.4f %%"),
+            "observed_amplitude": st.column_config.NumberColumn("Amplitude réelle", format="%.2f %%"),
             "observed_label": st.column_config.TextColumn("Classe observée"),
             "comparison_status": st.column_config.TextColumn("Comparaison"),
         })
@@ -607,13 +633,16 @@ def watch_daily_archive(path):
 
 
 mode = navigation()
-if mode in ("Prochaine séance", "Prévisions vs résultats observés"):
+if mode == "Prévisions vs résultats observés":
+    daily_archive = comparison_daily_archive()
+    watch_daily_archive(daily_archive)
+    show_comparisons(daily_archive)
+    st.stop()
+
+if mode == "Prochaine séance":
     if runtime["daily_followup"] and runtime["archive"] is not None:
         watch_daily_archive(runtime["archive"])
-    if mode == "Prochaine séance":
-        show_home()
-    else:
-        show_comparisons()
+    show_home()
     st.stop()
 
 historical_data_path, historical_prices_path = DATASET_PATH, PRICES_PATH
