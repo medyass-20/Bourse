@@ -2,6 +2,24 @@
 
 Sous-projet de classification de l’amplitude intrajournalière de la prochaine séance, à partir des deux sources processed existantes. Il ne collecte aucune donnée et n’entraîne rien lors de la construction locale du dataset. L’entraînement est exclusivement prévu dans Google Colab sur CPU.
 
+## Lancer la démo QuantAmplitude
+
+Dans PowerShell, avec Git et Python 3.11 disponibles, cloner la branche `QPAI` et créer un environnement Python local.
+
+```powershell
+git clone --branch QPAI https://github.com/medyass-20/Bourse.git
+Set-Location Bourse
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r QuantPilot_Risk_AI/requirements.txt
+.\.venv\Scripts\python.exe QuantPilot_Risk_AI/reports/step6_final/launch_app.py --serve --profile QuantPilot_Risk_AI/config/runtime_recent.json --port 8537
+```
+
+Ouvrir [QuantAmplitude dans le navigateur](http://127.0.0.1:8537). Le profil `runtime_recent.json` utilise des chemins relatifs. L’archive historique 2026 est incluse dans Git et la démo fonctionne sans tâche Windows. En l’absence de la tâche `QuantAmplitude-DailyCycle`, le bandeau du compte à rebours affiche **Prochain passage indisponible**.
+
+1. Dans le menu **Navigation** en haut de la page, choisir **Prévisions vs résultats observés**.
+2. Cliquer sur **Charger l’historique 2026**, puis choisir **Une séance** et la cible **04/12/2026**. Le tableau affiche 100 lignes. Pour MSFT, la classe prédite est « Amplitude normale », la classe observée est « Amplitude élevée » et le statut est « Incorrecte », avec une amplitude réelle de 2,90 %.
+3. Cliquer sur **Exporter le tableau CSV** pour télécharger la sélection dans `quantamplitude_comparaison.csv`.
+
 ## Construire le dataset et l’audit localement
 
 Depuis la racine `Bourse`, avec les dépendances du sous-projet installées:
@@ -84,25 +102,13 @@ Le tableau affiche la classe prédite, le score de la classe « Amplitude élev�
 
 La fiche action regroupe la classe, le score non calibré, les deux dates, le seuil d'amplitude q et le seuil de décision du score. Elle présente l'historique du cours et les indicateurs récents jusqu'à J, puis, séparément, le résultat observé de J+1 lorsqu'il est déjà archivé. Le statut « Prospectif » ou « Rejeu historique » provient du signal original, sans réétiquetage selon l'heure de consultation. Les informations de traçabilité sont disponibles dans un expandeur.
 
-Pour consulter l'exemple de l'étape 2 :
-
-```powershell
-python -m streamlit run QuantPilot_Risk_AI/app.py
-```
-
-Dans la barre latérale, choisir **Signaux archivés**, puis **Exemple archivé AAPL / MSFT**, la séance du **20/11/2026** et **MSFT** dans « Fiche action ». La cible est le **23/11/2026**, le statut est **Rejeu historique** et le score de classe élevée s'affiche à **95,4 %**. La consultation utilise une connexion SQLite en lecture seule et ne régénère aucun signal de cette archive.
+Pour consulter l'exemple de l'étape 2, [lancer la démo](#lancer-la-démo-quantamplitude). Dans le menu **Navigation** en haut de la page, choisir **Signaux archivés**, puis **Exemple archivé AAPL / MSFT**, la séance du **20/11/2026** et **MSFT** dans « Fiche action ». La cible est le **23/11/2026**, le statut est **Rejeu historique** et le score de classe élevée s'affiche à **95,4 %**. La consultation utilise une connexion SQLite en lecture seule et ne régénère aucun signal de cette archive.
 
 Les filtres ticker/classe s'appliquent au tableau, à la fiche et à l'export. La vue « Rejeu hors échantillon » conserve son export historique et sa fiche lors des changements de filtres. Les métadonnées absentes des anciens rapports, notamment le seuil de décision, restent marquées « Non archivé » ; elles ne sont pas reprises du modèle latest.
 
 ## Prévisions vs résultats observés
 
-Depuis la racine `Bourse`, lancer la démo du nouveau modèle :
-
-```powershell
-python QuantPilot_Risk_AI/reports/step6_final/launch_app.py --serve --profile QuantPilot_Risk_AI/reports/step6_final/runtime_demo.json --port 8516
-```
-
-Ouvrir `http://localhost:8516`, déplier la barre latérale et sélectionner **Vue → Prévisions vs résultats observés**. Si le serveur tourne déjà sur ce port, ouvrir directement cette adresse. Par défaut, **Historique 2026** et le suivi prospectif sont sélectionnés lorsqu'ils existent ; sinon, la démo historique et le suivi prospectif sont proposés. D'autres archives peuvent être choisies sans compter deux fois un même `signal_id`.
+Après avoir [lancé la démo](#lancer-la-démo-quantamplitude), sélectionner **Prévisions vs résultats observés** dans le menu du haut. La vue rassemble **Historique 2026** et les lots de **Suivi quotidien** lorsqu’ils sont disponibles. Le filtre **Archives** permet de choisir les sources et chaque `signal_id` est compté une seule fois.
 
 Cette vue lit exclusivement les archives SQLite en `mode=ro`, avec la jointure existante entre `signals` et `outcomes` sur `signal_id`. Elle fonctionne sans dataset ni modèle chargé et ne déclenche ni téléchargement, ni inférence, ni entraînement, ni association de résultats. Les filtres portent sur la séance cible, le ticker, le type de signal et le modèle archivé.
 
@@ -116,7 +122,7 @@ Pour la démonstration : sélectionner la cible **23/11/2026**, type **Rejeu his
 
 Les dates initialement proposées (23/11 et 07/12/2026) étaient celles des signaux déjà archivés dans les deux sources sélectionnées. Elles ne représentaient pas la couverture des cours : les sources principales vont du 19/11/2015 au 27/11/2026 ; le snapshot prospectif séparé va du 08/05 au 04/12/2026. L'expandeur **Calendrier et couverture des données** montre les périodes réellement présentes et la séance J précédant chaque cible sélectionnée.
 
-Dans la vue de comparaison, choisir **Une séance**, **Plusieurs séances**, ou **Plage de dates** pour des bornes inclusives. Les listes sont alimentées exclusivement par les archives sélectionnées, à partir du 01/01/2026. **Rechercher une date non archivée** permet de saisir une autre date précise. Le calendrier NYSE exclut les jours fermés et détermine J, y compris après un week-end ou un jour férié. Une cible sans signal affiche **Aucun signal archivé**, tandis qu'un signal dont le résultat manque reste **En attente**. L'interface ne crée aucun rejeu.
+Dans la vue de comparaison, choisir **Une séance**, **Plusieurs séances**, **Plage de dates** avec des bornes inclusives, **Par mois** ou **Par année**. Les listes sont alimentées exclusivement par les archives sélectionnées, à partir du 01/01/2026. **Rechercher une date non archivée** permet de saisir une autre date précise. Le calendrier NYSE exclut les jours fermés et détermine J, y compris après un week-end ou un jour férié. Une cible sans signal affiche **Aucun signal archivé**, tandis qu'un signal dont le résultat manque reste **En attente**. L'interface ne crée aucun rejeu.
 
 Pour préparer trois séances historiques depuis la racine `Bourse` :
 
@@ -138,7 +144,7 @@ Pour la démo multi-séances, sélectionner **Archives → Rejeux historiques pa
 
 ### Historique 2026 complet selon les sources locales disponibles
 
-Depuis `Bourse`, vérifier la couverture seule, puis préparer l'archive annuelle :
+L’archive 2026 est fournie avec le dépôt. Pour recalculer la couverture et préparer une archive annuelle à partir des sources locales, exécuter les commandes suivantes depuis `Bourse`.
 
 ```powershell
 python -B -m QuantPilot_Risk_AI.risk_ai.batch_replay --year 2026 --include-recent --assess-only
@@ -164,17 +170,11 @@ Dans Streamlit, cliquer **Charger l’historique 2026** (réinitialise les ancie
 3. **Plage de dates** → saisir par exemple **01/01/2026–31/01/2026** ; seuls les jours NYSE entrent dans la comparaison.
 4. Pour un refus explicite, **Une séance → Rechercher une date non archivée → 08/12/2026** ; pour une attente, choisir **07/12/2026**.
 
-Les synthèses distinguent toujours les modèles d'évaluation/final et les types historique/prospectif. Cette archive reste une reconstruction rétrospective sur cours ajustés actuels, pas une confirmation prospective indépendante. L'automatisation quotidienne, le compte à rebours et le déploiement cloud ne sont pas implémentés dans ce chantier.
+Les synthèses distinguent toujours les modèles d'évaluation/final et les types historique/prospectif. Cette archive est une reconstruction rétrospective à partir des cours ajustés disponibles au moment du rejeu.
 
 ## Accueil récent et rejeu explicite
 
-Depuis la racine `Bourse`, ouvrir l'accueil récent avec un profil dont les chemins sont relatifs au fichier de configuration :
-
-```powershell
-python QuantPilot_Risk_AI/reports/step6_final/launch_app.py --serve --profile QuantPilot_Risk_AI/config/runtime_recent.json --port 8520
-```
-
-Ouvrir `http://localhost:8520`. **Prochaine séance → Affichage de l'accueil → Données récentes** est la sélection par défaut, même lorsque le serveur a été démarré avec l'ancien profil de démonstration. Le mode **Rejeu historique** charge les données et l'archive de novembre uniquement lorsqu'il est sélectionné. Les anciennes vues de comparaison, fiches et exports restent disponibles.
+Après le lancement avec `runtime_recent.json`, l’application ouvre **Prévisions → Données récentes**. Le mode **Rejeu historique** de l’accueil utilise le profil local de novembre `reports/step6_final/runtime_demo.json`, dont les chemins absolus doivent être adaptés à la machine. La vue **Prévisions vs résultats observés** donne directement accès à l’archive 2026 fournie avec le dépôt.
 
 L'accueil récent lit les sources locales et les snapshots prospectifs déjà présents, retient la dernière séance clôturée avec des cours, puis consulte les prévisions prospectives archivées. Il ne télécharge rien, ne calcule aucune nouvelle prévision et ne modifie pas les archives. La **date des cours**, la **date J des données du signal** et la **cible J+1 du signal archivé** sont affichées séparément. Une prévision ancienne n'est jamais présentée comme celle de la prochaine séance si elle ne la concerne pas.
 
@@ -182,7 +182,7 @@ Au contrôle avec les fichiers locaux disponibles : cours du **04/12/2026**, ban
 
 Le bandeau calcule exactement `100 × (clôture ajustée récente / clôture ajustée de la séance NYSE précédente − 1)`. Pour un lundi 07/12, la référence est le vendredi 04/12. Si une des clôtures manque, la variation est **Indisponible**, sans reprendre une séance plus ancienne. Le compteur **Actions en hausse** utilise les mêmes variations et son dénominateur compte seulement les comparaisons disponibles. Quand la date des cours diffère de J, le tableau distingue la clôture récente de la clôture utilisée à J ; la fiche reste limitée aux données de son signal.
 
-Le message bleu de profil et l'empreinte en en-tête sont supprimés. Le statut **Rejeu historique** est une mention discrète près des dates. Le SHA-256 reste dans **Traçabilité** et dans les exports ; **Exactitude au test** est rangée dans **Performance historique**, avec sa limite exploratoire. L'automatisation et le compte à rebours restent hors de cette retouche.
+Le message bleu de profil et l'empreinte en en-tête sont supprimés. Le statut **Rejeu historique** est une mention discrète près des dates. Le SHA-256 figure dans **Traçabilité** et dans les exports. **Exactitude au test** est rangée dans **Performance historique**, avec sa limite exploratoire.
 
 La vue **Rejeu hors échantillon** de l'expérience de l'étape 5 utilise son dataset et ses prix historiques figés, même avec le profil récent. Les prévisions, fiches et exports de la période antérieure au snapshot récent restent donc consultables avec leurs cours et résultats.
 
