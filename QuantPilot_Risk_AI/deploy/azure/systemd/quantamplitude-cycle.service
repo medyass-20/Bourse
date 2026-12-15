@@ -1,0 +1,21 @@
+[Unit]
+Description=Cycle quotidien QuantAmplitude
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=qpcycle
+Group=qpstate
+UMask=0027
+Environment=HOME=/var/lib/quantamplitude/cycle
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+Environment=MKL_NUM_THREADS=1
+ExecStart=/opt/quantamplitude/ops/run-cycle
+TimeoutStartSec=15min
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/quantamplitude/cycle
+PrivateTmp=true

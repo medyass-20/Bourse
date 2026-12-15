@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+release=$(readlink -f /opt/quantamplitude/current)
+cd "$release"
+exec "$release/.venv/bin/python" -B /opt/quantamplitude/ops/serve.py

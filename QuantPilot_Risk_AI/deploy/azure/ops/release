@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+base=/opt/quantamplitude
+state=/var/lib/quantamplitude
+project=QuantPilot_Risk_AI
+commit=${1:?Indiquer le commit publié de QPAI}
+[[ $commit =~ ^[0-9a-f]{40}$ ]]
+exec 9>"$base/deploy.lock"
+flock 9
+release="$base/releases/$commit"
+if [[ ! -f "$release/.validated" ]]; then
+  if [[ ! -d "$base/repo.git" ]]; then
+    GIT_TERMINAL_PROMPT=0 git init --bare "$base/repo.git"
+  fi
+  GIT_TERMINAL_PROMPT=0 git --git-dir="$base/repo.git" fetch --depth=1 https://github.com/medyass-20/Bourse.git refs/heads/QPAI
+  [[ $(git --git-dir="$base/repo.git" rev-parse FETCH_HEAD) == "$commit" ]]
+  install -d -m 0755 "$release"
+  git --git-dir="$base/repo.git" archive "$commit" | tar -xf - -C "$release"
+  cd "$release"
+  python3 "$base/ops/model_files.py"
+  if [[ ! -x "$release/.venv/bin/python" ]]; then
+    "$base/tooling/bin/uv" venv --python "$base/python311/bin/python3.11" "$release/.venv"
+  fi
+  "$base/tooling/bin/uv" pip install --python "$release/.venv/bin/python" \
+    -c "$project/experiments/step5_preparation/requirements-training.lock.txt" \
+    -r "$project/requirements.txt" yfinance==1.7.0 streamlit==1.68.0 plotly==7.2.0 exchange-calendars==4.13.4
+  "$base/tooling/bin/uv" pip check --python "$release/.venv/bin/python"
+  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$release/.venv/bin/python" -B "$base/ops/verify_model.py"
+  if [[ ! -e "$state/cycle/daily_signals.sqlite3" ]]; then
+    install -o qpcycle -g qpstate -m 0640 reports/qpai-prospective-2026-12-14/prospective/signals.sqlite3 "$state/cycle/daily_signals.sqlite3"
+  fi
+  for source in "$project"/reports/historical_replays/[0-9][0-9][0-9][0-9]; do
+    [[ -f "$source/signals.sqlite3" ]] || continue
+    target="$state/history/${source##*/}"
+    install -d -m 0755 "$target"
+    for item in "$source"/signals.sqlite3 "$source"/signals.report.json; do
+      [[ -f "$item" && ! -e "$target/${item##*/}" ]] || continue
+      install -m 0644 "$item" "$target/${item##*/}"
+    done
+  done
+  touch "$release/.validated"
+fi
+ln -s "$release" "$base/.current-$$"
+mv -Tf "$base/.current-$$" "$base/current"
+if systemctl is-enabled --quiet quantamplitude-streamlit.service; then
+  systemctl restart quantamplitude-streamlit.service
+fi
+printf '%s\n' "$commit"

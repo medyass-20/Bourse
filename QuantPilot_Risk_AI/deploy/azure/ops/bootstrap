@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+# First installation only, from a checked-out QPAI release.
+source_dir=$(cd "$(dirname "$0")/.." && pwd)
+base=/opt/quantamplitude
+commit=$(git -C "$source_dir" rev-parse HEAD)
+host=${1:?Indiquer le nom DNS public de cette VM}
+[[ $host =~ ^[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]$ ]] || exit 2
+if [[ -e "$base/current" || -e "$base/ops" ]]; then
+  echo "Installation existante. Utiliser ops/release." >&2
+  exit 1
+fi
+export DEBIAN_FRONTEND=noninteractive
+apt-get -o DPkg::Lock::Timeout=180 update
+apt-get -o DPkg::Lock::Timeout=180 install -y ca-certificates curl git caddy python3-venv
+install -d -m 0755 "$base/ops" "$base/releases" "$base/python"
+install -m 0644 "$source_dir"/ops/*.py "$base/ops/"
+install -m 0755 "$source_dir"/ops/{release,run-web,run-cycle} "$base/ops/"
+install -m 0644 "$source_dir"/systemd/quantamplitude-* /etc/systemd/system/
+sed "1s/^[^ ]*/$host/" "$source_dir/Caddyfile" > /etc/caddy/Caddyfile
+caddy validate --config /etc/caddy/Caddyfile
+getent group qpstate >/dev/null || groupadd --system qpstate
+id qpcycle >/dev/null 2>&1 || useradd --system --gid qpstate --shell /usr/sbin/nologin qpcycle
+id qpweb >/dev/null 2>&1 || useradd --system --gid qpstate --shell /usr/sbin/nologin qpweb
+install -d -m 0755 /var/lib/quantamplitude /var/lib/quantamplitude/history
+install -d -o qpcycle -g qpstate -m 2750 /var/lib/quantamplitude/cycle
+cd /opt/quantamplitude
+if [[ ! -x tooling/bin/uv ]]; then
+  python3 -m venv tooling
+  tooling/bin/pip install --disable-pip-version-check uv
+fi
+if [[ ! -x python311/bin/python3.11 ]]; then
+  export UV_PYTHON_INSTALL_DIR=/opt/quantamplitude/python
+  if tooling/bin/uv python install 3.11.5; then
+    interpreter=$(tooling/bin/uv python find 3.11.5)
+    ln -s "$(dirname "$(dirname "$interpreter")")" python311
+  else
+    apt-get -o DPkg::Lock::Timeout=180 install -y build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libncurses-dev libgdbm-dev xz-utils
+    build=$(mktemp -d)
+    curl --fail --silent --show-error https://www.python.org/ftp/python/3.11.5/Python-3.11.5.tar.xz | tar -xJ -C "$build"
+    cd "$build/Python-3.11.5"
+    ./configure --prefix=/opt/quantamplitude/python311 --with-ensurepip=install > /var/log/quantamplitude-python-build.log 2>&1
+    make -j2 >> /var/log/quantamplitude-python-build.log 2>&1
+    make altinstall >> /var/log/quantamplitude-python-build.log 2>&1
+    cd /opt/quantamplitude
+  fi
+fi
+/opt/quantamplitude/ops/release "$commit"
+systemctl daemon-reload
+systemctl enable --now quantamplitude-cycle.timer quantamplitude-streamlit.service
+systemctl enable --now caddy.service
+systemctl reload caddy.service
+systemctl --no-pager list-timers quantamplitude-cycle.timer

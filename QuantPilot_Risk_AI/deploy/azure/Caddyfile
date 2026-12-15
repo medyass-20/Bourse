@@ -1,0 +1,4 @@
+quantamplitude-qpai-351c20e.swedencentral.cloudapp.azure.com {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:8501
+}

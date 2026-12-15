@@ -1,0 +1,20 @@
+[Unit]
+Description=Interface Streamlit QuantAmplitude
+After=network.target
+
+[Service]
+User=qpweb
+Group=qpstate
+RuntimeDirectory=quantamplitude-streamlit
+Environment=HOME=/run/quantamplitude-streamlit
+Environment=TZ=UTC
+ExecStart=/opt/quantamplitude/ops/run-web
+Restart=always
+RestartSec=3s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

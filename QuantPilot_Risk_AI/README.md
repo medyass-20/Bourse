@@ -2,6 +2,8 @@
 
 Sous-projet de classification de l’amplitude intrajournalière de la prochaine séance, à partir des deux sources processed existantes. Il ne collecte aucune donnée et n’entraîne rien lors de la construction locale du dataset. L’entraînement est exclusivement prévu dans Google Colab sur CPU.
 
+Pour reproduire la version Linux avec Caddy et le cycle systemd, consulter le [guide Azure](deploy/azure/README.md).
+
 ## Lancer la démo QuantAmplitude
 
 Dans PowerShell, avec Git et Python 3.11 disponibles, cloner la branche `QPAI` et créer un environnement Python local.
