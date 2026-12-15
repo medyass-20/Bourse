@@ -21,6 +21,7 @@ def show_cycle_countdown(batch):
         batch,
         schedule,
         lambda: cycle_feedback(BOURSE_ROOT / "reports/qpai-local-followup", schedule, since=since),
+        comparison_daily_archive().with_name('daily_status.json'),
     )
 ''' + body[end:]
 for name in ("Traçabilité", "Traçabilité des signaux comparés"):

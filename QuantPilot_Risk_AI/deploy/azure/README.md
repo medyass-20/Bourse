@@ -32,10 +32,16 @@ Caddy relaie HTTPS vers Streamlit sur le port local 8501.
   `prepare_dashboard.py` applique `comparison_overlay.py` puis `live_view.py` à une
   copie de `app.py`. Le dashboard et le profil générés sont dans
   `/run/quantamplitude-streamlit/`. `session_banner.py` utilise la clôture NYSE.
-- Le timer persistant démarre le service indépendant du lundi au vendredi à
-  07 h 30, 17 h 30 et 20 h 30, heure de New York. Le cycle existant décide
-  si les cours et la fenêtre de publication le permettent. Aucune relance
-  manuelle n’est nécessaire à l’installation.
+- `nyse_schedule.py` programme les 90 prochaines clôtures XNYS en UTC, séances
+  écourtées comprises. Après chaque passage réussi, `quantamplitude-plan.service`
+  recalcule le timer. Une tentative supplémentaire est prévue toutes les cinq
+  minutes tant que des données restent à confirmer ou des résultats à compléter.
+- `run-cycle` active `--confirm-quotes` et utilise Yahoo Finance. Deux créneaux consécutifs
+  doivent fournir les mêmes OHLCV ajustés des 100 actions, le S&P 500 et le VIX
+  de J. Une anomalie remet la confirmation à zéro. Le fichier `daily_status.json`
+  conserve l’empreinte du relevé et le nombre de confirmations entre les passages.
+  À l’ouverture de J+1, la publication est manquée et seuls les résultats valides
+  sont complétés. Une erreur technique demeure visible dans le journal systemd.
 - `cycle-entry.py` corrige uniquement la barre Yahoo identifiée de DE du
   14 décembre 2026. Son maximum confirmé sur les 78 barres de cinq minutes
   était 636,50. La clôture et le volume sont conservés. La validation standard

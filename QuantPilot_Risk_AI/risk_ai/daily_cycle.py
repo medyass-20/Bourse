@@ -1,6 +1,7 @@
 """Run one NYSE publication and outcome cycle in a dedicated work directory."""
 
 import argparse
+import hashlib
 from contextlib import closing
 import json
 from pathlib import Path
@@ -58,7 +59,111 @@ def _save_snapshot(work_dir, day, prices, dataset):
             path.replace(folder / name)
 
 
-def _run(archive, state, day, pair):
+class AwaitingQuotes(Exception):
+    """Provider data that must be sampled again, distinct from a pipeline error."""
+
+
+def _confirmed_inputs(raw, tickers, day, state, previous, start, end):
+    if len(set(tickers)) != 100:
+        raise ValueError("Univers de prévision différent des 100 actions attendues.")
+    if raw.empty:
+        raise AwaitingQuotes("Aucun cours reçu.")
+    try:
+        prices = normalize_prices(raw)
+    except ValueError as exc:
+        raise AwaitingQuotes(str(exc)) from exc
+    prices = prices[prices.date.between(start, day) & prices.ticker.isin(tickers)]
+    stocks = prices[prices.date.eq(day)].sort_values("ticker")
+    missing = sorted(set(tickers) - set(stocks.ticker))
+    state["missing_tickers_on_J"] = missing
+    if missing:
+        raise AwaitingQuotes(f"Clôtures absentes pour {len(missing)} action(s).")
+    state["latest_price_session"] = state["J"]
+    try:
+        market = fetch_market(start.date().isoformat(), end)
+    except RuntimeError as exc:
+        raise AwaitingQuotes(f"Indices indisponibles : {exc}") from exc
+    # Some non-trading dates have a VIX but no S&P 500 quote.
+    try:
+        market = normalize_market(market.dropna(subset=["sp500", "vix"]))
+    except ValueError as exc:
+        raise AwaitingQuotes(str(exc)) from exc
+    market = market[market.date.between(start, day)]
+    if not prices.date.isin(market.date).all():
+        raise AwaitingQuotes("S&P 500 ou VIX incomplet.")
+    indices = market[market.date.eq(day)][["sp500", "vix"]]
+    if len(indices) != 1:
+        raise AwaitingQuotes("S&P 500 ou VIX indisponible pour J.")
+
+    # Compare every field of J, independent of provider order and integer dtypes.
+    values = stocks[["open", "high", "low", "close", "volume"]].astype(float)
+    sample = [state["J"], stocks.ticker.tolist(), values.values.tolist(),
+              indices.astype(float).values.tolist()]
+    digest = hashlib.sha256(json.dumps(sample, allow_nan=False).encode()).hexdigest()
+    slot = int(pd.Timestamp(state["checked_at_utc"]).timestamp()) // 300
+    state.update(sample_sha256=digest, sample_slot=slot, confirmations=1)
+    if not (previous.get("status") == "waiting_for_data"
+            and previous.get("J") == state["J"]
+            and previous.get("sample_slot") == slot - 1
+            and previous.get("sample_sha256") == digest):
+        raise AwaitingQuotes("Premier relevé valide ou cours révisés. Confirmation attendue.")
+    state["confirmations"] = 2
+    return prices, market
+
+
+def _record_available(archive, pending, raw, state):
+    """Once a window is missed, individual outcomes need only their own valid bar."""
+    if pending.empty or raw.empty:
+        return
+    keys = pending[["target_date", "ticker"]].drop_duplicates().rename(columns={"target_date": "date"})
+    relevant = raw.merge(keys, on=["ticker", "date"], how="inner")
+    if relevant.empty:
+        return
+    try:
+        valid = normalize_prices(relevant)
+    except ValueError:
+        parts = []
+        for _, bar in relevant.groupby(["ticker", "date"]):
+            try:
+                parts.append(normalize_prices(bar))
+            except ValueError:
+                continue
+        if not parts:
+            return
+        valid = pd.concat(parts, ignore_index=True)
+    result = associate_results(valid, archive, signal_ids=pending.signal_id.tolist())
+    state["outcomes_added"] = int(result.result_status.eq("observed").sum())
+
+
+def _confirmed_cycle(archive, state, day, pair, previous, pending, tickers, prices, start, end):
+    deadline = pair["target_open_at_utc"]
+    inputs = None
+    if state.get("status") != "already_published" and inference._utc_now() < deadline:
+        try:
+            inputs = _confirmed_inputs(prices, tickers, day, state, previous, start, end)
+        except AwaitingQuotes as exc:
+            state.update(status="waiting_for_data", reason=str(exc))
+    if state.get("status") != "already_published" and inference._utc_now() >= deadline:
+        state.update(status="window_closed", reason="Ouverture atteinte sans publication.")
+        inputs = None
+
+    # Older overdue results must not depend on the new batch or either index.
+    due = pending
+    if state.get("status") == "waiting_for_data" and not pending.empty:
+        due = pending[pending.target_date.lt(day)]
+    _record_available(archive, due, prices, state)
+    if inputs is None:
+        return
+    validated, market = inputs
+    dataset, _ = prepare_dataset(validated, market)
+    rows = dataset[dataset.date.eq(day)]
+    if len(rows) != 100 or set(rows.ticker) != set(tickers):
+        state.update(status="waiting_for_data", reason="Historique insuffisant pour les 100 actions.")
+        return
+    _publish(archive, state, day, deadline, validated, dataset, rows)
+
+
+def _run(archive, state, day, pair, previous=None):
     existing = read_archive(archive) if archive.is_file() else pd.DataFrame()
     latest = _latest_publication(existing)
     state["last_published"] = latest
@@ -86,6 +191,10 @@ def _run(archive, state, day, pair):
         requested = list(dict.fromkeys([*tickers, *pending.ticker]))
     end = (day + pd.Timedelta(days=1)).date().isoformat()
     prices, _ = fetch_prices(requested, start.date().isoformat(), end)
+    if previous is not None:
+        _confirmed_cycle(archive, state, day, pair, previous, pending, tickers, prices,
+                         day - pd.Timedelta(days=210), end)
+        return
     if not prices.empty:
         prices = normalize_prices(prices).loc[lambda rows: rows.date.le(day)]
     if not pending.empty and not prices.empty:
@@ -119,6 +228,10 @@ def _run(archive, state, day, pair):
         state.update(status="waiting_for_data", reason="Aucun indicateur complet pour J.")
         return
 
+    _publish(archive, state, day, deadline, prices, dataset, rows)
+
+
+def _publish(archive, state, day, deadline, prices, dataset, rows):
     verify_preparation()
     bundle, metadata = inference.load_bundle(selected_model() / "latest.joblib")
     # Write source data first so committed signals always have a readable snapshot.
@@ -139,7 +252,7 @@ def _run(archive, state, day, pair):
                  last_published=publication)
 
 
-def run(work_dir, seed_archive=None):
+def run(work_dir, seed_archive=None, *, confirm_quotes=False):
     work_dir = Path(work_dir).resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
     archive = work_dir / "daily_signals.sqlite3"
@@ -159,7 +272,15 @@ def run(work_dir, seed_archive=None):
         try:
             if seed_archive is not None and not archive.exists():
                 _seed_archive(Path(seed_archive).resolve(), archive)
-            _run(archive, state, day, pair)
+            previous = None
+            if confirm_quotes:
+                previous = json.loads(output.read_text(encoding="utf-8")) if output.is_file() else {}
+                state["confirmations"] = 0
+            _run(archive, state, day, pair, previous)
+            if confirm_quotes:
+                if state["status"] == "waiting_for_data" and inference._utc_now() >= pair["target_open_at_utc"]:
+                    state.update(status="window_closed", reason="Ouverture atteinte sans publication.")
+                state["outcomes_pending"] = state["outcomes_due"] - state["outcomes_added"]
         except Exception as exc:
             state.update(status="error", reason=str(exc))
         with TemporaryDirectory(dir=work_dir) as scratch:
@@ -173,12 +294,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work-dir", required=True, type=Path, help="Dossier dédié au cycle.")
     parser.add_argument("--seed-archive", type=Path, help="Archive à copier lors du premier lancement.")
+    parser.add_argument("--confirm-quotes", action="store_true",
+                        help="Attendre deux relevés identiques sur deux créneaux consécutifs de cinq minutes.")
     args = parser.parse_args(argv)
     import yfinance as yf
 
     yf.set_tz_cache_location(str(args.work_dir.resolve() / "yfinance_cache"))
     try:
-        state = run(args.work_dir, args.seed_archive)
+        state = run(args.work_dir, args.seed_archive, confirm_quotes=args.confirm_quotes)
     except sqlite3.OperationalError as exc:
         parser.exit(1, f"Cycle indisponible : {exc}\n")
     print(json.dumps(state, ensure_ascii=False, indent=2))

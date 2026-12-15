@@ -1,0 +1,15 @@
+[Unit]
+Description=Calculate QuantAmplitude NYSE close and pending data retry
+After=quantamplitude-cycle.service
+
+[Service]
+Type=oneshot
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ExecStart=/opt/quantamplitude/current/.venv/bin/python -I -B /opt/quantamplitude/ops/nyse_schedule.py
+ExecStart=/usr/bin/systemctl daemon-reload
+ExecStart=/usr/bin/systemctl try-restart quantamplitude-cycle.timer
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/etc/systemd/system/quantamplitude-cycle.timer.d
+ProtectHome=true
+PrivateTmp=true

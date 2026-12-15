@@ -46,6 +46,8 @@ if [[ ! -x python311/bin/python3.11 ]]; then
   fi
 fi
 /opt/quantamplitude/ops/release "$commit"
+install -d -m 0755 /etc/systemd/system/quantamplitude-cycle.timer.d
+"$base/current/.venv/bin/python" -I -B "$base/ops/nyse_schedule.py" --install
 systemctl daemon-reload
 systemctl enable --now quantamplitude-cycle.timer quantamplitude-streamlit.service
 systemctl enable --now caddy.service

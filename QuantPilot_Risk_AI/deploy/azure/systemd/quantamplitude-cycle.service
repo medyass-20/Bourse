@@ -1,4 +1,5 @@
 [Unit]
+OnSuccess=quantamplitude-plan.service
 Description=Cycle quotidien QuantAmplitude
 After=network-online.target
 Wants=network-online.target

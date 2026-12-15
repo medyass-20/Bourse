@@ -30,8 +30,8 @@ def test_nyse_banner(monkeypatch):
     close = target_close("2026-12-15", "2026-12-14")
     assert close == pd.Timestamp("2026-12-15T21:00Z")
     assert closing_message(close - pd.Timedelta(seconds=1), close).endswith("00 h 00 min 01 s")
-    assert closing_message(close, close) == "Séance clôturée · En attente des cours définitifs"
-    assert closing_message(close, close, running=True) == "Mise à jour en cours"
+    assert closing_message(close, close) == "Séance clôturée · En attente des cours validés"
+    assert closing_message(close, close, running=True) == "Traitement en cours"
     assert closing_message(close, close, error="Erreur du cycle") == "Erreur du cycle"
 
 
@@ -109,3 +109,74 @@ def test_generated_dashboard_target_and_export(tmp_path, monkeypatch):
     check("14", 100)
     app.multiselect(key=key).set_value(["15/12/2026"]).run()
     check("15", 1)
+
+
+def test_two_consecutive_samples(monkeypatch):
+    from QuantPilot_Risk_AI.risk_ai import daily_cycle as cycle
+
+    day = pd.Timestamp("2026-12-15")
+    tickers = [f"T{i}" for i in range(100)]
+    bars = pd.DataFrame(dict(ticker=tickers, date=day, open=9, high=10, low=8, close=9, volume=900))
+    indices = pd.DataFrame([dict(date=day, sp500=6000., vix=20.)])
+    monkeypatch.setattr(cycle, "fetch_market", lambda *a: indices.copy())
+    previous = {}
+
+    def sample(minute, data, expected):
+        nonlocal previous
+        now = pd.Timestamp("2026-12-15T21:00Z") + pd.Timedelta(minutes=minute)
+        state = dict(J="2026-12-15", checked_at_utc=now.isoformat(), confirmations=0)
+        try:
+            cycle._confirmed_inputs(data, tickers, day, state, previous, day, "2026-12-16")
+        except cycle.AwaitingQuotes:
+            state["status"] = "waiting_for_data"
+            assert expected < 2
+        else:
+            assert expected == 2
+        assert state["confirmations"] == expected
+        previous = state
+
+    sample(0, bars.iloc[:-1], 0)
+    sample(5, bars, 1)
+    sample(6, bars, 1)
+    sample(10, bars.assign(low=11), 0)
+    sample(15, bars, 1)
+    indices.loc[0, "vix"] = float("nan")
+    sample(20, bars, 0)
+    indices.loc[0, "vix"] = 20
+    sample(25, bars, 1)
+    indices.loc[0, "sp500"] += 1
+    sample(30, bars, 1)
+    bars.loc[0, "volume"] += 1
+    sample(35, bars, 1)
+    sample(45, bars, 1)
+    sample(50, bars.iloc[::-1], 2)
+
+
+def test_retry_calendar(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(PROJECT))
+    monkeypatch.syspath_prepend(str(OPS))
+    from nyse_schedule import plan
+    from session_banner import cycle_message
+
+    def next_run(now, expected):
+        times, _ = plan(pd.Timestamp(now), tmp_path)
+        assert times[0] == pd.Timestamp(expected)
+        assert times == sorted(set(times))
+
+    next_run("2026-11-26T21:00Z", "2026-11-27T18:00Z")
+    next_run("2026-03-06T21:01Z", "2026-03-09T20:00Z")
+    state = dict(J="2026-12-15", J_plus_1="2026-12-16", target_open_at_utc="2026-12-16T14:30Z",
+                 status="waiting_for_data", confirmations=1, outcomes_pending=100)
+    path = tmp_path / "daily_status.json"
+    path.write_text(json.dumps(state))
+    next_run("2026-12-15T21:00:20Z", "2026-12-15T21:05Z")
+    next_run("2026-12-16T14:26Z", "2026-12-16T14:30Z")
+    message = cycle_message(pd.Timestamp("2026-12-16T14:30Z"), pd.Timestamp("2026-12-15T21:00Z"),
+                            state, False, None)
+    assert "Publication manquée pour le 16/12/2026" in message
+    state.update(status="window_closed", outcomes_pending=1)
+    path.write_text(json.dumps(state))
+    next_run("2026-12-16T14:31Z", "2026-12-16T14:35Z")
+    state["outcomes_pending"] = 0
+    path.write_text(json.dumps(state))
+    next_run("2026-12-16T14:36Z", "2026-12-16T21:00Z")

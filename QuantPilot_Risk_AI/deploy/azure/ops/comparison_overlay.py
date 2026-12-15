@@ -33,7 +33,9 @@ def choose_target_sessions(options):
     def save_selection():
         st.session_state[durable_key] = tuple(st.session_state[widget_key])
 
-    remembered = tuple(st.session_state.get(durable_key, keys[:1]))
+    if keys and durable_key not in st.session_state:
+        st.session_state[durable_key] = tuple(keys[:1])
+    remembered = tuple(key for key in st.session_state.get(durable_key, ()) if key in keys)
     chosen = st.multiselect(
         "Séances cibles (J+1)", keys,
         default=[key for key in remembered if key in keys],
