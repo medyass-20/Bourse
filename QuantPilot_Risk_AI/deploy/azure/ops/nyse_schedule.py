@@ -48,7 +48,10 @@ def plan(now, work, initial=False):
     waiting = current and state.get("status") == "waiting_for_data" and not issued
     pending = current and state.get("outcomes_pending", 0) > 0
     catchup = initial and not issued and (not current or state.get("status") == "error")
-    if waiting or pending or catchup:
+    # An old retry can finish after the next close. systemd coalesces starts
+    # of the running oneshot, so explicitly catch the new session on the grid.
+    crossed = bool(state.get("J")) and state["J"] < day.date().isoformat() and not issued
+    if waiting or pending or catchup or crossed:
         retry = closed + ((now - closed) // INTERVAL + 1) * INTERVAL
         if retry < times[0]:
             times.insert(0, retry)

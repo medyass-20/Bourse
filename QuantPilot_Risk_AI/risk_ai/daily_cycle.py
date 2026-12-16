@@ -17,7 +17,7 @@ from .__main__ import prepare_dataset
 from .config import BOURSE_ROOT
 from .input_validation import normalize_market, normalize_prices
 from .presentation import read_archive
-from .quote_quality import BASIS, confirmed_outcomes, resolve_today
+from .quote_quality import BASIS, confirmed_outcomes, recover_history, resolve_today
 from .session_calendar import _nyse_schedule
 from .signals import associate_results, issue_signals
 from .step5_preparation import verify_preparation
@@ -65,6 +65,11 @@ class AwaitingQuotes(Exception):
     """Provider data that must be sampled again, distinct from a pipeline error."""
 
 
+def _sessions(start, day):
+    dates = pd.concat([_nyse_schedule(y).date for y in range(start.year, day.year + 1)])
+    return dates[dates.between(start, day)].drop_duplicates().sort_values()
+
+
 def _confirmed_inputs(raw, tickers, day, state, previous, start, end):
     if len(set(tickers)) != 100:
         raise ValueError("Univers de prévision différent des 100 actions attendues.")
@@ -74,12 +79,14 @@ def _confirmed_inputs(raw, tickers, day, state, previous, start, end):
     unresolved = sorted((set(state.get("missing_tickers_on_J", [])) |
                          set(state.get("rejected_tickers_on_J", []))) - set(state.get("replacements", {})))
     if unresolved:
-        raise AwaitingQuotes(f"Yahoo · OHLCV absents ou incohérents le {day:%d/%m} pour "
-                             + ", ".join(unresolved[:10]) + ("…" if len(unresolved) > 10 else ""))
+        detail = " · " + ", ".join(unresolved) if len(unresolved) <= 6 else ""
+        raise AwaitingQuotes(f"Yahoo · OHLCV absents ou incohérents pour {len(unresolved)}/100 "
+                             f"actions le {day:%d/%m/%Y}{detail}")
     # A bad bar in an older pending session must not poison the 210-day
     # download forever. Keep the full chart history if it passes validation.
-    sessions = pd.concat([_nyse_schedule(y).date for y in range(start.year, day.year + 1)])
-    sessions = sessions[sessions.between(start, day)].drop_duplicates().sort_values()
+    if state.get("history_issue"):
+        raise AwaitingQuotes(state["history_issue"])
+    sessions = _sessions(start, day)
     needed = sessions.tail(61)
     raw = raw[raw.date.isin(sessions)]
     try:
@@ -115,14 +122,26 @@ def _confirmed_inputs(raw, tickers, day, state, previous, start, end):
         if not prices.date.isin(market.date).all():
             raise ValueError("Indices incomplets")
     except ValueError:
+        short_start = str(needed.min().date())
         try:
             market = normalize_market(market[market.date.isin(needed)])
-        except ValueError as exc:
-            raise AwaitingQuotes(f"S&P 500 ou VIX · {exc}") from exc
+            if len(market) != len(needed):
+                raise ValueError("Indices incomplets")
+        except ValueError:
+            if start == day:
+                raise AwaitingQuotes("S&P 500 ou VIX incomplet.")
+            try:
+                fresh = fetch_market(short_start, end)
+                if fresh is None or not {"date", "sp500", "vix"}.issubset(fresh.columns):
+                    raise ValueError("Réponse incomplète")
+                market = normalize_market(fresh[fresh.date.isin(needed)])
+                if len(market) != len(needed):
+                    raise ValueError("Séance manquante")
+            except (ValueError, OSError, RuntimeError) as exc:
+                raise AwaitingQuotes(f"S&P 500 ou VIX incomplet · {exc}") from exc
+            state["market_retry"] = True
         prices = prices[prices.date.isin(needed)]
-        state["history_start"] = str(needed.min().date())
-        if not prices.date.isin(market.date).all():
-            raise AwaitingQuotes("S&P 500 ou VIX incomplet.")
+        state["history_start"] = short_start
     indices = market[market.date.eq(day)][["sp500", "vix"]]
     if len(indices) != 1:
         raise AwaitingQuotes("S&P 500 ou VIX indisponible pour J.")
@@ -131,6 +150,10 @@ def _confirmed_inputs(raw, tickers, day, state, previous, start, end):
     values = stocks[["open", "high", "low", "close", "volume"]].astype(float)
     sample = [state["J"], stocks.ticker.tolist(), values.values.tolist(),
               indices.astype(float).values.tolist(), sorted(state.get("replacements", {}).items())]
+    if state.get("market_retry"):
+        sample.append(market[["sp500", "vix"]].astype(float).values.tolist())
+    if state.get("history_sha256"):
+        sample.append(state["history_sha256"])
     digest = hashlib.sha256(json.dumps(sample, allow_nan=False).encode()).hexdigest()
     slot = int(pd.Timestamp(state["checked_at_utc"]).timestamp()) // 300
     state.update(sample_sha256=digest, sample_slot=slot, confirmations=1)
@@ -158,6 +181,9 @@ def _record_available(archive, pending, raw, state, previous, day):
         state.get("replacements", {}).get(row.ticker, "Yahoo") if row.target_date == day else "Yahoo"
         for row in observed.itertuples()
     }
+    for key in state.get("history_recovered", []):
+        if key in state["observed_sources"]:
+            state["observed_sources"][key] = "Yahoo (requête ciblée)"
 
 
 def _confirmed_cycle(archive, state, day, pair, previous, pending, tickers, prices, start, end, backup):
@@ -165,6 +191,8 @@ def _confirmed_cycle(archive, state, day, pair, previous, pending, tickers, pric
     inputs = None
     if state.get("status") != "already_published" and inference._utc_now() < deadline:
         prices = resolve_today(prices, tickers, day, state, backup)
+        prices = recover_history(prices, _sessions(start, day).tail(61), tickers,
+                                 day, end, fetch_prices, state)
         try:
             inputs = _confirmed_inputs(prices, tickers, day, state, previous, start, end)
         except AwaitingQuotes as exc:

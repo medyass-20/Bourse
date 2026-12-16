@@ -43,7 +43,7 @@ def test_reject_stale_raw_disagreeing_or_ambiguous_backup():
     assert len(repaired) == 1 and state["replacements"] == {"MS": "fixture"}
 
 
-@pytest.mark.parametrize("case", ["yahoo", "backup", "missed"])
+@pytest.mark.parametrize("case", ["yahoo", "backup", "missed", "late_recovery"])
 def test_daily_recovery(tmp_path, monkeypatch, case):
     archive = tmp_path / "daily_signals.sqlite3"
     dc._seed_archive(SEED / "signals.sqlite3", archive)
@@ -87,16 +87,32 @@ def test_daily_recovery(tmp_path, monkeypatch, case):
     second = run("2026-12-14T21:05Z", "waiting_for_data")
     assert second["outcomes_added"] == 99 and second["outcomes_pending"] == 1
     assert len(read_archive(archive)) == 100
-    if case == "missed":
+    if case in ("missed", "late_recovery"):
         missed = run("2026-12-15T14:30Z", "window_closed")
         assert missed["outcomes_pending"] == 1 and len(read_archive(archive)) == 100
-        feed = good
-        assert run("2026-12-15T14:35Z", "window_closed")["outcomes_added"] == 1
+        if case == "missed":
+            feed = good
+            assert run("2026-12-15T14:35Z", "window_closed")["outcomes_added"] == 1
         assert len(read_archive(archive)) == 100
         day = pd.Timestamp("2026-12-15")
-        feed = pd.concat([good, latest.assign(date=day)], ignore_index=True)
-        run("2026-12-15T21:00Z", "waiting_for_data")
-        published = run("2026-12-15T21:05Z", "published")
+        feed = pd.concat([feed, latest.assign(date=day)], ignore_index=True)
+        next_start = run("2026-12-15T21:00Z", "waiting_for_data")
+        if case == "late_recovery":
+            assert next_start["J_plus_1"] == "2026-12-16"
+            assert "AAPL" in next_start["history_issue"] and next_start["outcomes_pending"] == 1
+            def redownload(symbols, start, end):
+                if symbols == ["AAPL"]:
+                    assert start == "2026-12-14" and end == "2026-12-16"
+                    return latest[latest.ticker.eq("AAPL")].copy(), []
+                return feed.copy(), []
+            monkeypatch.setattr(dc, "fetch_prices", redownload)
+            retry = run("2026-12-15T21:05Z", "waiting_for_data")
+            assert retry["observed_sources"]["2026-12-14/AAPL"] == "Yahoo (requête ciblée)"
+            assert retry["outcomes_pending"] == 0 and retry["confirmations"] == 1
+            published = run("2026-12-15T21:10Z", "published")
+            assert published["history_recovered"] == ["2026-12-14/AAPL"]
+        else:
+            published = run("2026-12-15T21:05Z", "published")
         assert published["J_plus_1"] == "2026-12-16"
         assert 'window_closed' in (tmp_path / "cycle_history/2026-12-15.jsonl").read_text(encoding="utf-8")
     else:
@@ -154,3 +170,69 @@ def test_banner_reports_actual_attempt(monkeypatch):
     lines = waiting_details(now, state, task, batch)
     assert "15/12/2026" in lines[0] and "ACN" in lines[1] and "21 h 05 UTC" in lines[2]
     assert "indisponible" in waiting_details(now, state, None, batch)[-1]
+
+
+def test_overlapping_retry_arms_next_session(tmp_path, monkeypatch):
+    ops = Path(__file__).parent / "ops"
+    monkeypatch.syspath_prepend(str(ops))
+    monkeypatch.syspath_prepend(str(ROOT / "QuantPilot_Risk_AI"))
+    from nyse_schedule import plan
+    status = {"J": "2026-12-15", "J_plus_1": "2026-12-16", "status": "window_closed"}
+    (tmp_path / "daily_status.json").write_text(json.dumps(status))
+    times, _ = plan(pd.Timestamp("2026-12-16T21:00:12Z"), tmp_path)
+    assert times[:2] == [pd.Timestamp("2026-12-16T21:05Z"), pd.Timestamp("2026-12-17T21:00Z")]
+
+
+def test_recheck_indices_requires_full_stable_data(monkeypatch):
+    bars = pd.read_parquet(SEED / "snapshot_2026-12-11/prices.parquet")
+    dates = sorted(bars.date.unique())
+    day = pd.Timestamp(dates[-1])
+    levels = pd.DataFrame(dict(date=dates, sp500=6000., vix=20.))
+    start = pd.Timestamp(dates[0])
+    retry = levels.copy()
+    def market(begin, end):
+        if begin == str(start.date()):
+            return levels.iloc[:-1]
+        return retry
+    monkeypatch.setattr(dc, "fetch_market", market)
+    previous = {}
+    for minute in (0, 5, 10, 15):
+        state = dict(J=str(day.date()), checked_at_utc=f"2026-12-11T21:{minute:02}:00Z")
+        retry.loc[retry.date.eq(day), "vix"] = np.nan if not minute else 20.
+        if minute == 10:
+            retry.loc[retry.date.eq(dates[-2]), "sp500"] += 1
+        args = (bars, bars.ticker.unique(), day, state, previous, start, "2026-12-12")
+        if minute < 15:
+            with pytest.raises(dc.AwaitingQuotes):
+                dc._confirmed_inputs(*args)
+            previous = dict(state, status="waiting_for_data")
+        else:
+            _, market_data = dc._confirmed_inputs(*args)
+            assert state["market_retry"] and len(market_data) == 61
+
+
+def test_probe_adjusts_prices_only_and_rejects_wrong_dates(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent / "ops"))
+    from check_eod import adjusted_bar
+    row = dict(date="2026-12-15", open=20, high=22, low=18, close=20,
+               adjusted_close=10, volume=123)
+    bar = adjusted_bar([row], "AAPL", "2026-12-15").iloc[0]
+    assert (bar.open, bar.high, bar.low, bar.close, bar.volume) == (10, 11, 9, 10, 123)
+    with pytest.raises(ValueError):
+        adjusted_bar([row], "AAPL", "2026-12-16")
+    with pytest.raises(ValueError):
+        adjusted_bar([dict(row, open=25)], "AAPL", "2026-12-15")
+
+
+def test_unavailable_or_stale_retry_leaves_gap():
+    dates = pd.Series(pd.to_datetime(["2026-12-14", "2026-12-15"]))
+    bars = pd.DataFrame([dict(date=dates.iloc[1], ticker="DE", open=10., high=11.,
+                              low=9., close=10., volume=1000)])
+    def missing(*args):
+        raise TimeoutError
+    for retry in (missing, lambda *args: (bars, [])):
+        state = {}
+        result = dc.recover_history(bars, dates, ["DE"], dates.iloc[1], "2026-12-16", retry, state)
+        pd.testing.assert_frame_equal(result, bars)
+        assert "14/12/2026" in state["history_issue"]
+        assert "history_recovered" not in state

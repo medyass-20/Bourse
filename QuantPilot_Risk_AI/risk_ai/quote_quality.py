@@ -91,3 +91,46 @@ def confirmed_outcomes(raw, pending, day, state, previous):
             stable.append(row.ticker)
     state.update(outcome_checks=checks, outcome_slot=slot)
     return valid[~current | valid.ticker.isin(stable)]
+
+
+def recover_history(raw, sessions, tickers, day, end, fetch_prices, state):
+    """Re-query only gaps in the model window, never borrowing a different day."""
+    if raw.empty or not tickers:
+        return raw
+    history = sessions[sessions.lt(day)]
+    if history.empty:
+        return raw
+    keys = ["date", "ticker"]
+    subset = raw[raw.date.isin(history) & raw.ticker.isin(tickers)]
+    valid = valid_bars(subset).set_index(keys)
+    expected = pd.MultiIndex.from_product([history, tickers], names=keys)
+    gaps = expected.difference(valid.index)
+    if gaps.empty:
+        return raw
+    # Same Yahoo adjustment basis and end date as the primary download.
+    # The shortened request also covers trades since the missing date.
+    names = sorted(set(gaps.get_level_values("ticker")))
+    start = gaps.get_level_values("date").min().date().isoformat()
+    try:
+        fresh, _ = fetch_prices(names, start, end)
+    except (ConnectionError, TimeoutError):
+        fresh = None
+    patches = []
+    if fresh is not None and not fresh.empty:
+        fixes = valid_bars(fresh[fresh.ticker.isin(names) & fresh.date.isin(history)]).set_index(keys)
+        patches = gaps.intersection(fixes.index)
+    remaining = gaps.difference(patches)
+    if len(remaining):
+        first, symbol = remaining[0]
+        state["history_issue"] = (
+            f"Historique Yahoo · {len(remaining)} cours à vérifier, dont {symbol} le {first:%d/%m/%Y}."
+        )
+    if not len(patches):
+        return raw
+    fixes = fixes.loc[patches].sort_index()
+    state["history_recovered"] = [f"{d:%Y-%m-%d}/{t}" for d, t in fixes.index]
+    state["history_sha256"] = hashlib.sha256(json.dumps(
+        [state["history_recovered"], fixes[FIELDS].astype(float).values.tolist()],
+        allow_nan=False).encode()).hexdigest()
+    keep = ~pd.MultiIndex.from_frame(raw[keys]).isin(patches)
+    return pd.concat([raw.loc[keep], fixes.reset_index()], ignore_index=True)

@@ -100,6 +100,38 @@ une clôture, l’écart accepté est au plus un cent. Les doublons sont refusé
 Un changement de source ou de valeur recommence la confirmation.
 Les tests utilisent un fournisseur simulé dont la provenance est explicite.
 
+### Reprise après une séance manquée
+
+Le changement de séance est déterminé par XNYS, indépendamment des résultats
+encore en attente. Si le service précédent se termine après une nouvelle
+clôture, le planificateur réarme le créneau de cinq minutes suivant.
+Pendant la nouvelle fenêtre, si l’historique Yahoo contient des trous ou
+des lignes invalides dans les 60 séances précédant J, le cycle redemande
+les seuls symboles concernés depuis la première date en défaut, avec
+la même date de fin et la même base d’ajustement. Seules des barres
+complètes validées à la date exacte sont acceptées. Le journal conserve
+les paires date/action et l’empreinte des données récupérées.
+Les deux indices sont redemandés ensemble sur la fenêtre de 61 séances
+en cas de lacune. Les nouvelles valeurs doivent être stables sur deux
+passages avant publication. Un résultat historique valide peut être
+rattaché immédiatement à son signal, sans créer de prévision rétroactive.
+Si la nouvelle requête ne retrouve toujours pas un cours indispensable,
+le cycle reste en attente. Aucune valeur n’est inventée.
+
+### Vérification indépendante de la disponibilité
+
+`ops/check_eod.py` utilise uniquement les trois actions de l’univers
+accessibles avec la clé publique de démonstration EODHD (AAPL, MSFT, TSLA).
+L’outil vérifie la séance et les prix ajustés avec le rapport entre
+clôture ajustée et clôture brute. Il conserve le volume déjà corrigé des
+fractionnements. Il écrit uniquement sur la sortie standard les horaires,
+les symboles valides, une empreinte et les éventuelles erreurs.
+Aucun cours n’est transmis au dashboard ou au cycle. Un historique téléchargé
+après coup ne suffit pas à prouver la disponibilité avant l’ouverture.
+Comparer les observations horodatées de plusieurs séances à leur échéance
+avec deux empreintes identiques à cinq minutes d’intervalle. La couverture
+des autres titres, les droits d’affichage et les deux indices restent à valider.
+
 ## Contrôles et mises à jour
 
 Dans une copie de travail jetable avec les dépendances de `ops/release`,
