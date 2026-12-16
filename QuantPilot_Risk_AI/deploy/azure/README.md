@@ -34,14 +34,16 @@ Caddy relaie HTTPS vers Streamlit sur le port local 8501.
   `/run/quantamplitude-streamlit/`. `session_banner.py` utilise la clôture NYSE.
 - `nyse_schedule.py` programme les 90 prochaines clôtures XNYS en UTC, séances
   écourtées comprises. Après chaque passage réussi, `quantamplitude-plan.service`
-  recalcule le timer. Une tentative supplémentaire est prévue toutes les cinq
-  minutes tant que des données restent à confirmer ou des résultats à compléter.
-- `run-cycle` active `--confirm-quotes` et utilise Yahoo Finance. Deux créneaux consécutifs
-  doivent fournir les mêmes OHLCV ajustés des 100 actions, le S&P 500 et le VIX
-  de J. Une anomalie remet la confirmation à zéro. Le fichier `daily_status.json`
-  conserve l’empreinte du relevé et le nombre de confirmations entre les passages.
-  À l’ouverture de J+1, la publication est manquée et seuls les résultats valides
-  sont complétés. Une erreur technique demeure visible dans le journal systemd.
+  recalcule le timer. Une reprise à 90 secondes confirme les premiers relevés
+  valides des titres concernés. Un passage ordinaire suit après cinq minutes
+  si des titres ou résultats manquent. Après une limitation Yahoo, le délai
+  augmente de 5 à 10, 20, 40 puis 60 minutes. L’ouverture borne les reprises
+  de publication. Les clôtures futures restent programmées.
+- `run-cycle` active `--progressive`. Le service conserve dans `daily_status.json`
+  les empreintes à confirmer, les motifs par titre et le prochain essai.
+  Seul le service actif peut afficher une étape de `daily_phase.json`.
+  Le journal par cible trace les titres ajoutés et les secondes entre clôture,
+  validation et publication. Une erreur technique demeure visible dans systemd.
 - `cycle-entry.py` corrige uniquement la barre Yahoo identifiée de DE du
   14 décembre 2026. Son maximum confirmé sur les 78 barres de cinq minutes
   était 636,50. La clôture et le volume sont conservés. La validation standard
@@ -54,20 +56,23 @@ Caddy relaie HTTPS vers Streamlit sur le port local 8501.
 
 ## Anomalies et rattrapage
 
-Le service récupère un nouveau relevé à la clôture officielle, puis à chaque
-créneau de cinq minutes si nécessaire. Pour publier, il exige 100 actions
-distinctes avec des prix cohérents et un volume positif à J, les deux indices
-et 100 lignes complètes pour les 22 indicateurs. La validation inclut les 61
-dernières séances NYSE consécutives nécessaires à RV60. Si une anomalie
-plus ancienne invalide la fenêtre de 210 jours, le calcul peut utiliser les
-61 séances validées. Aucun cours manquant n’est interpolé. Une lacune dans
-cette période empêche la publication jusqu’à sa résolution.
+Le service télécharge les cours Yahoo à la clôture officielle. Chaque action
+a besoin de 61 séances NYSE consécutives avec OHLCV ajustés cohérents et
+volume positif. Les quatre variables communes exigent le S&P 500 et le VIX.
+Les cours et les deux séries communes de la fenêtre doivent rester identiques
+sur deux relevés successifs espacés de 60 à 900 secondes. Une anomalie locale
+suspend le titre concerné. Un indice invalide suspend les nouvelles prévisions.
+Aucun cours manquant n’est interpolé.
 
-Les résultats sont indépendants du lot suivant. Avant l’ouverture, chaque
-action valide sur deux relevés consécutifs peut recevoir son résultat même
-si un autre titre ou un indice manque. À compter de l’ouverture, un cours
-Yahoo valide suffit au rattrapage historique. Le seuil q et le signal
-d’origine sont conservés. Une publication manquée n’est jamais antidatée.
+Les titres confirmés avec 22 indicateurs finis sont archivés ensemble avant
+l’ouverture de J+1. Les groupes suivants complètent le même instantané en
+conservant les signaux et les cours déjà publiés. Le décompte du dashboard
+vient de l’archive, et son échéance reste la clôture officielle de la cible.
+À l’ouverture, les titres manquants restent sans signal. Le tableau et le CSV
+contiennent uniquement les prévisions archivées, avec leur résultat éventuel.
+
+Les observations ont leur propre double contrôle par séance et par titre,
+indépendant des indices. Le seuil q et le signal d’origine sont conservés.
 La clôture suivante démarre une nouvelle fenêtre de publication.
 
 Le bandeau affiche le motif, la dernière cible disponible et la prochaine
@@ -111,12 +116,9 @@ les seuls symboles concernés depuis la première date en défaut, avec
 la même date de fin et la même base d’ajustement. Seules des barres
 complètes validées à la date exacte sont acceptées. Le journal conserve
 les paires date/action et l’empreinte des données récupérées.
-Les deux indices sont redemandés ensemble sur la fenêtre de 61 séances
-en cas de lacune. Les nouvelles valeurs doivent être stables sur deux
-passages avant publication. Un résultat historique valide peut être
-rattaché immédiatement à son signal, sans créer de prévision rétroactive.
-Si la nouvelle requête ne retrouve toujours pas un cours indispensable,
-le cycle reste en attente. Aucune valeur n’est inventée.
+Les deux indices sont redemandés ensemble lors du passage suivant.
+Si une requête ne retrouve toujours pas un cours indispensable, les titres
+concernés restent en attente.
 
 ### Vérification indépendante de la disponibilité
 

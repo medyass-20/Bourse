@@ -2,4 +2,4 @@
 set -Eeuo pipefail
 release=$(readlink -f /opt/quantamplitude/current)
 cd "$release"
-exec "$release/.venv/bin/python" -B /opt/quantamplitude/ops/cycle-entry.py --confirm-quotes --work-dir /var/lib/quantamplitude/cycle
+exec "$release/.venv/bin/python" -B /opt/quantamplitude/ops/cycle-entry.py --progressive --work-dir /var/lib/quantamplitude/cycle

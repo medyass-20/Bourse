@@ -313,17 +313,18 @@ def _save_audit(work_dir, state):
     # Independent of the mutable status, preserve missed targets and data lineage.
     folder = work_dir / "cycle_history"
     folder.mkdir(exist_ok=True)
-    entry = {k: v for k, v in state.items() if k != "outcome_checks"}
-    if state["status"] == "published" or state.get("observed_sources"):
+    entry = {k: v for k, v in state.items() if k not in ("outcome_checks", "checks")}
+    if state.get("added_tickers") or state["status"] == "published" or state.get("observed_sources"):
         entry["primary"] = "Yahoo"
         entry["basis"] = BASIS
-        if state["status"] == "published":
+        if state.get("added_tickers") or state["status"] == "published":
             entry["indices"] = {"sp500": "Yahoo", "vix": "Yahoo"}
     with (folder / (state["J_plus_1"] + ".jsonl")).open("a", encoding="utf-8") as stream:
         stream.write(json.dumps(entry, ensure_ascii=False, allow_nan=False) + "\n")
 
 
-def run(work_dir, seed_archive=None, *, confirm_quotes=False, backup=None):
+def run(work_dir, seed_archive=None, *, confirm_quotes=False, backup=None, progressive=False):
+    confirm_quotes = confirm_quotes or progressive
     work_dir = Path(work_dir).resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
     archive = work_dir / "daily_signals.sqlite3"
@@ -347,7 +348,11 @@ def run(work_dir, seed_archive=None, *, confirm_quotes=False, backup=None):
             if confirm_quotes:
                 previous = json.loads(output.read_text(encoding="utf-8")) if output.is_file() else {}
                 state["confirmations"] = 0
-            _run(archive, state, day, pair, previous, backup)
+            if progressive:
+                from .progressive import run_progressive
+                run_progressive(archive, state, day, pair, previous, backup)
+            else:
+                _run(archive, state, day, pair, previous, backup)
             if confirm_quotes:
                 if state["status"] == "waiting_for_data" and inference._utc_now() >= pair["target_open_at_utc"]:
                     state.update(status="window_closed", reason="Ouverture atteinte sans publication.")
@@ -370,15 +375,17 @@ def main(argv=None):
     parser.add_argument("--seed-archive", type=Path, help="Archive à copier lors du premier lancement.")
     parser.add_argument("--confirm-quotes", action="store_true",
                         help="Attendre deux relevés identiques sur deux créneaux consécutifs de cinq minutes.")
+    parser.add_argument("--progressive", action="store_true",
+                        help="Publier les titres confirmés au fil de l'eau avant l'ouverture.")
     args = parser.parse_args(argv)
     import yfinance as yf
 
     yf.set_tz_cache_location(str(args.work_dir.resolve() / "yfinance_cache"))
     try:
-        state = run(args.work_dir, args.seed_archive, confirm_quotes=args.confirm_quotes)
+        state = run(args.work_dir, args.seed_archive, confirm_quotes=args.confirm_quotes, progressive=args.progressive)
     except sqlite3.OperationalError as exc:
         parser.exit(1, f"Cycle indisponible : {exc}\n")
-    summary = {k: v for k, v in state.items() if k not in ("outcome_checks", "observed_sources")}
+    summary = {k: v for k, v in state.items() if k not in ("outcome_checks", "observed_sources", "checks", "requested", "unavailable", "fast_tickers")}
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return int(state["status"] == "error")
 

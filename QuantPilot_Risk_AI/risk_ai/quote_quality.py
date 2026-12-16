@@ -69,6 +69,9 @@ def resolve_today(raw, tickers, day, state, backup=None):
 
 def confirmed_outcomes(raw, pending, day, state, previous):
     """Older sessions are independent of today's universe, indices and publication."""
+    if state.get("progressive"):
+        from .progressive import observations
+        return observations(raw, pending, state, previous)
     keys = pending[["target_date", "ticker"]].drop_duplicates().rename(columns={"target_date": "date"})
     valid = valid_bars(raw.merge(keys, on=["ticker", "date"], how="inner"))
     if valid.empty:

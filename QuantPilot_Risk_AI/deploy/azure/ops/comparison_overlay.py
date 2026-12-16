@@ -47,6 +47,26 @@ def choose_target_sessions(options):
     effective = chosen or remembered
     return [pd.to_datetime(key, format="%d/%m/%Y") for key in effective]
 
+def publication_counts(selected, shown, tickers):
+    from src.ingestion import load_tickers
+    from risk_ai.config import BOURSE_ROOT
+
+    daily = selected[selected.signal_kind.eq("prospective")]
+    symbols = set(tickers or load_tickers(BOURSE_ROOT / "tickers.txt"))
+    missing = {}
+    for date, group in daily.groupby("target_date"):
+        absent = symbols - set(group.ticker)
+        if absent:
+            missing[date] = sorted(absent)
+    published, unavailable = st.columns(2)
+    published.metric("Prévisions publiées", int(shown.signal_kind.eq("prospective").sum()))
+    unavailable.metric("Sans prévision", sum(map(len, missing.values())))
+    if missing:
+        with st.expander("Titres sans prévision"):
+            for date, names in missing.items():
+                st.write(f"{date:%d/%m/%Y} · Aucune prévision publiée pour cette séance · {', '.join(names)}")
+
+
 def rewrite(body):
     def replace(old, new):
         nonlocal body
@@ -55,7 +75,7 @@ def rewrite(body):
         body = body.replace(old, new, 1)
 
     replace('def show_comparisons(daily_archive):',
-            'from comparison_overlay import comparison_archive, comparison_coverage, choose_target_sessions, signature\n\n\n@st.fragment\ndef show_comparisons(daily_archive):')
+            'from comparison_overlay import comparison_archive, comparison_coverage, choose_target_sessions, signature, publication_counts\n\n\n@st.fragment\ndef show_comparisons(daily_archive):')
     replace('            archived = read_archive(paths[name])',
             '            archived = comparison_archive(paths[name], signature(paths[name]))')
     replace('                        "comparison_month", "comparison_target_year", "comparison_tickers",',
@@ -101,6 +121,9 @@ else:
             '        show_next_systemd_run(scheduled_cycle)',
             '    with st.expander("Traçabilité des signaux comparés"):\n'
             '        show_next_systemd_run.__wrapped__(scheduled_cycle)')
+    replace('        col.metric(label, summary[field])',
+            '        col.metric(label, summary[field])\n'
+            '    publication_counts(filter_comparisons(selected_rows, kinds=selected_kinds, models=models), shown, tickers)')
     result_start = body.index("    summary = comparison_summary(shown)")
     nl = chr(10)
     result_end = body.index(nl * 2 + "@st.fragment(run_every=60)", result_start)

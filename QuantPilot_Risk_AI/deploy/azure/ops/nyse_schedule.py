@@ -51,6 +51,14 @@ def plan(now, work, initial=False):
     # An old retry can finish after the next close. systemd coalesces starts
     # of the running oneshot, so explicitly catch the new session on the grid.
     crossed = bool(state.get("J")) and state["J"] < day.date().isoformat() and not issued
+    if current and state.get("progressive") and state.get("retry_at_utc"):
+        retry = max(pd.Timestamp(state["retry_at_utc"]), now.ceil("s") + pd.Timedelta(seconds=8))
+        if now < deadline and state.get("unavailable"):
+            retry = min(retry, deadline)
+        if retry < times[0]:
+            times.insert(0, retry)
+            reason = "confirmation ciblée" if state.get("fast_tickers") else "reprise Yahoo"
+        return times, reason
     if waiting or pending or catchup or crossed:
         retry = closed + ((now - closed) // INTERVAL + 1) * INTERVAL
         if retry < times[0]:

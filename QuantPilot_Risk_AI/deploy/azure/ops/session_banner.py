@@ -56,11 +56,11 @@ def cycle_message(now, close, state, running, error):
 
 
 def waiting_details(now, state, schedule, batch):
-    waiting = state.get("status") == "waiting_for_data"
+    waiting = state.get("status") in ("waiting_for_data", "partial")
     if not waiting and not state.get("outcomes_pending"):
         return []
     lines = []
-    if batch:
+    if batch and (not state.get("progressive") or not state.get("published_count")):
         lines.append(f"Dernier lot disponible pour le {pd.Timestamp(batch[0]):%d/%m/%Y}")
     reason = state.get("reason") if waiting else state.get("outcome_reason")
     if reason:
@@ -70,10 +70,49 @@ def waiting_details(now, state, schedule, batch):
     next_run = schedule.next_run if schedule else None
     if next_run and next_run > now:
         utc = pd.Timestamp(next_run).tz_convert("UTC")
-        lines.append(f"Prochaine tentative le {utc:%d/%m/%Y à %H h %M} UTC")
+        suffix = f" {utc.second:02d} s" if utc.second else ""
+        lines.append(f"Prochaine tentative le {utc:%d/%m/%Y à %H h %M}{suffix} UTC")
     else:
         lines.append("Prochaine tentative indisponible")
     return lines
+
+
+def progressive_banner(now, state, batch, stage, details, error):
+    target = pd.Timestamp((stage or state)["J_plus_1"])
+    current = batch and pd.Timestamp(batch[0]) == target
+    count = batch[2] if current else 0
+    same = state.get("J_plus_1") == str(target.date())
+    missing = state.get("unavailable", {}) if same else {}
+    opening = state.get("target_open_at_utc")
+    closed = same and opening and now >= pd.Timestamp(opening)
+    with st.container(border=True):
+        st.markdown(f"**{count}/100 prévisions disponibles pour le {target.day} {MONTHS[target.month-1]} {target.year}**")
+        if current:
+            close = target_close(target, batch[1])
+            if close and now < close:
+                st.caption(closing_message(now, close))
+                local = close.tz_convert("America/New_York")
+                st.caption(f"Cours (J) du {pd.Timestamp(batch[1]):%d/%m/%Y} · Clôture NYSE (J+1) le "
+                           f"{local:%d/%m/%Y à %H h %M} (New York)")
+            else:
+                st.caption("Séance clôturée · En attente de cours validés")
+        elif batch:
+            st.caption(f"Dernier lot disponible pour le {pd.Timestamp(batch[0]):%d/%m/%Y} · {batch[2]}/100")
+        if stage:
+            st.caption(stage["phase"])
+        elif error:
+            st.error(error)
+        elif closed and count < 100:
+            st.caption(f"{100-count} titres · Aucune prévision publiée pour cette séance")
+        elif count < 100:
+            st.caption("En attente de cours validés")
+        if not stage and details:
+            st.caption(" · ".join(line for line in details if not line.startswith("Dernier lot")))
+        if count < 100 and len(missing) == 100 - count:
+            with st.expander(f"Titres indisponibles ({len(missing)})"):
+                for reason in sorted(set(missing.values())):
+                    names = sorted(name for name, value in missing.items() if value == reason)
+                    st.write(f"{reason} · {', '.join(names)}")
 
 
 def show_banner(batch, schedule, feedback, status_path):
@@ -89,7 +128,19 @@ def show_banner(batch, schedule, feedback, status_path):
     error = message if message and message.startswith("Erreur du cycle") else None
     if state.get("status") == "error":
         error = "Erreur du cycle · " + state.get("reason", "état indisponible")
+    stage = None
+    if running:
+        try:
+            record = json.loads(status_path.with_name("daily_phase.json").read_text(encoding="utf-8"))
+            if (not schedule.last_run or pd.Timestamp(record["started"]) >= schedule.last_run) and (
+                    not state.get("checked_at_utc") or pd.Timestamp(record["started"]) > pd.Timestamp(state["checked_at_utc"])):
+                stage = record
+        except (KeyError, ValueError, OSError):
+            pass
     details = waiting_details(now, state, schedule, batch)
+    if state.get("progressive") or stage:
+        progressive_banner(now, state, batch, stage, details, error)
+        return
     with st.container(border=True):
         if batch is None:
             st.markdown("**Aucune prévision publiée**")
@@ -100,7 +151,7 @@ def show_banner(batch, schedule, feedback, status_path):
         target, source, count = batch
         date = pd.Timestamp(target)
         label = "prévision disponible" if count == 1 else "prévisions disponibles"
-        st.markdown(f"**{count} {label} pour le {date.day} {MONTHS[date.month - 1]}**")
+        st.markdown(f"**{count}/100 {label} pour le {date.day} {MONTHS[date.month - 1]}**")
         try:
             close = target_close(target, source)
         except (ValueError, OSError):

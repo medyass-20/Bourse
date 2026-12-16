@@ -97,6 +97,7 @@ def test_generated_dashboard_target_and_export(tmp_path, monkeypatch):
         assert len(table) == len(captures[-1]) == count
         assert set(table.target_date.dt.strftime("%Y-%m-%d")) == set(captures[-1].target_date) == {"2026-12-" + day}
         sessions, evaluated, _, _, pending = [int(m.value) for m in app.metric[:5]]
+        assert [int(m.value) for m in app.metric[5:7]] == [count, 100 - count]
         assert sessions == 1 and evaluated + pending == count
         assert app.dataframe[1].value.to_numpy().sum() == evaluated
 
@@ -180,3 +181,10 @@ def test_retry_calendar(tmp_path, monkeypatch):
     state["outcomes_pending"] = 0
     path.write_text(json.dumps(state))
     next_run("2026-12-16T14:36Z", "2026-12-16T21:00Z")
+    state.update(status="partial", progressive=True, retry_at_utc="2026-12-15T21:01:30Z",
+                 unavailable={"AAPL": "cours manquants"})
+    path.write_text(json.dumps(state))
+    next_run("2026-12-15T21:00:20Z", "2026-12-15T21:01:30Z")
+    state.update(retry_at_utc="2026-12-16T14:35Z")
+    path.write_text(json.dumps(state))
+    next_run("2026-12-16T14:29Z", "2026-12-16T14:30Z")
