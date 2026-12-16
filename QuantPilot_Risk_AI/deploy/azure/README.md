@@ -52,6 +52,54 @@ Caddy relaie HTTPS vers Streamlit sur le port local 8501.
   vrais lots ultérieurs et leurs horodatages, restaurer séparément une sauvegarde
   cohérente des données avant le démarrage du timer. Ne jamais les recréer par rejeu.
 
+## Anomalies et rattrapage
+
+Le service récupère un nouveau relevé à la clôture officielle, puis à chaque
+créneau de cinq minutes si nécessaire. Pour publier, il exige 100 actions
+distinctes avec des prix cohérents et un volume positif à J, les deux indices
+et 100 lignes complètes pour les 22 indicateurs. La validation inclut les 61
+dernières séances NYSE consécutives nécessaires à RV60. Si une anomalie
+plus ancienne invalide la fenêtre de 210 jours, le calcul peut utiliser les
+61 séances validées. Aucun cours manquant n’est interpolé. Une lacune dans
+cette période empêche la publication jusqu’à sa résolution.
+
+Les résultats sont indépendants du lot suivant. Avant l’ouverture, chaque
+action valide sur deux relevés consécutifs peut recevoir son résultat même
+si un autre titre ou un indice manque. À compter de l’ouverture, un cours
+Yahoo valide suffit au rattrapage historique. Le seuil q et le signal
+d’origine sont conservés. Une publication manquée n’est jamais antidatée.
+La clôture suivante démarre une nouvelle fenêtre de publication.
+
+Le bandeau affiche le motif, la dernière cible disponible et la prochaine
+tentative lue dans systemd. Si le timer est inaccessible, il le précise.
+Le répertoire persistant `cycle/cycle_history/` contient un journal JSONL
+par cible de prévision, avec les dates, le statut, les anomalies et les
+sources des résultats par date et symbole. Pour une publication, `primary`
+désigne la source des actions, `replacements` les exceptions à J, `indices`
+les deux fournisseurs d’indices et `index_closes` leurs niveaux. Les OHLCV
+restent dans le relevé associé. La correction DE documentée ci-dessus
+reste limitée à la barre Yahoo identifiée. Sauvegarder le répertoire
+`cycle/` complet avec l’archive et ces journaux.
+
+### Secours désactivé en production
+
+L’historique public Nasdaq testé ne fournissait pas le 15 décembre 2026
+pour les quatre titres concernés au contrôle du 16 à 00 h 47 UTC.
+Sa couverture des ajustements et des deux indices est insuffisante pour
+une bascule générale. Le service ne configure aucun adaptateur secondaire.
+
+Pour qualifier un adaptateur, vérifier sur plusieurs clôtures sa disponibilité
+avant l’ouverture et les ajustements pour dividendes et fractionnements,
+ainsi que l’effet sur le modèle. Le point d’injection Python `backup` est
+réservé aux essais isolés. Il cible uniquement les actions absentes ou
+incohérentes de J, jamais les indices. Le contrat `basis` doit correspondre
+aux prix ajustés Yahoo et au volume corrigé des fractionnements.
+L’adaptateur doit en vérifier les facteurs avant de retourner les données.
+Une barre complète par symbole et date est requise. Si Yahoo fournit
+une clôture, l’écart accepté est au plus un cent. Les doublons sont refusés.
+Un changement de source ou de valeur recommence la confirmation.
+Les tests utilisent un fournisseur simulé dont la provenance est explicite.
+
 ## Contrôles et mises à jour
 
 Dans une copie de travail jetable avec les dépendances de `ops/release`,
@@ -62,7 +110,7 @@ peut modifier les fins de ligne de fichiers vérifiés par le manifeste.
 ops=QuantPilot_Risk_AI/deploy/azure/ops
 python "$ops/model_files.py"
 python "$ops/verify_model.py"
-PYTHONPATH="$PWD:$PWD/QuantPilot_Risk_AI" python -m pytest -q QuantPilot_Risk_AI/deploy/azure/test_azure.py
+PYTHONPATH="$PWD:$PWD/QuantPilot_Risk_AI" python -m pytest -q QuantPilot_Risk_AI/deploy/azure
 ```
 
 Pour une mise à jour de l’application seule, vérifier le nouveau commit publié

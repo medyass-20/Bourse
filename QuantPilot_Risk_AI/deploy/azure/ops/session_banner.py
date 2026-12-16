@@ -55,6 +55,27 @@ def cycle_message(now, close, state, running, error):
     return message
 
 
+def waiting_details(now, state, schedule, batch):
+    waiting = state.get("status") == "waiting_for_data"
+    if not waiting and not state.get("outcomes_pending"):
+        return []
+    lines = []
+    if batch:
+        lines.append(f"Dernier lot disponible pour le {pd.Timestamp(batch[0]):%d/%m/%Y}")
+    reason = state.get("reason") if waiting else state.get("outcome_reason")
+    if reason:
+        lines.append(reason)
+    if schedule and schedule.state == "Running":
+        return lines
+    next_run = schedule.next_run if schedule else None
+    if next_run and next_run > now:
+        utc = pd.Timestamp(next_run).tz_convert("UTC")
+        lines.append(f"Prochaine tentative le {utc:%d/%m/%Y à %H h %M} UTC")
+    else:
+        lines.append("Prochaine tentative indisponible")
+    return lines
+
+
 def show_banner(batch, schedule, feedback, status_path):
     now = datetime.now(timezone.utc)
     running = schedule is not None and schedule.state == "Running"
@@ -68,10 +89,13 @@ def show_banner(batch, schedule, feedback, status_path):
     error = message if message and message.startswith("Erreur du cycle") else None
     if state.get("status") == "error":
         error = "Erreur du cycle · " + state.get("reason", "état indisponible")
+    details = waiting_details(now, state, schedule, batch)
     with st.container(border=True):
         if batch is None:
             st.markdown("**Aucune prévision publiée**")
             st.caption(cycle_message(now, None, state, running, error))
+            if details:
+                st.caption(" · ".join(details))
             return
         target, source, count = batch
         date = pd.Timestamp(target)
@@ -82,6 +106,8 @@ def show_banner(batch, schedule, feedback, status_path):
         except (ValueError, OSError):
             close = None
         st.caption(cycle_message(now, close, state, running, error))
+        if details:
+            st.caption(" · ".join(details))
         if close is not None:
             local = close.tz_convert("America/New_York")
             st.caption(f"Cours (J) du {pd.Timestamp(source):%d/%m/%Y} · Clôture NYSE (J+1) le {local:%d/%m/%Y à %H h %M} (New York)")
